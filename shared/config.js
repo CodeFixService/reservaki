@@ -6,5 +6,5 @@ window.BARB_CONFIG = {
   ADMIN_EMAIL: 'juanjosuecastilloloyola@gmail.com',
   MARCA: 'CodeFix',
   ZONA: 'America/Santiago',
-  SITIO: 'https://barberia.juanjosuecastilloloyola.workers.dev/'
+  SITIO: 'https://reservaki.codefixservice.workers.dev/'
 };
