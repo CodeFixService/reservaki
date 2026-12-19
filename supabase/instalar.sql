@@ -13678,7 +13678,7 @@ insert into public.app_settings (key, value) values ('version_liberada', public.
 create or replace function public.auto_actualizar() returns text
 language plpgsql security definer set search_path = '' as $f$
 declare
-  base constant text := 'https://raw.githubusercontent.com/CodeFixService/Barberia/main/';
+  base constant text := 'https://raw.githubusercontent.com/CodeFixService/reservaki/main/';
   marca text := '?t=' || extract(epoch from now())::bigint; j jsonb; v_bd text; v_app text; codigo text; lib text;
   re constant text := '^[0-9]+(\.[0-9]+)*$';
 begin
