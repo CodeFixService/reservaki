@@ -889,7 +889,7 @@
     const L = items.filter((i) => i[0] !== 'perfil' && i[0] !== 'soporte').map((i, n) => [i, n]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map((x) => x[0]).map((i) => ({ k: K2[i[0]] || i[0], ico: i[1], t: i[2], d: i[3], grupo: G[i[0]] || 'Tu trabajo', accion: () => abrirSeccion(i[0]) }))
       .concat([{ k: 'tour', ico: '🧭', t: 'Ver el recorrido', grupo: 'Cuenta y ayuda', accion: () => P.tour(pasos(), true) }]);
     if (!el.querySelector('.cfx-aj-w')) el.innerHTML = '';
-    window.CFX_MENU.montar(el, L, { perfil: { alGuardar: () => { yo = K.cuenta; } } });
+    window.CFX_MENU.montar(el, L, { perfil: { alGuardar: () => { yo = K.cuenta; } }, categorias: true, nombres: { negocio: K.t('Tu_negocio') } });  // G207 🗂️ categorías universales
   }
   // Respaldo de la barbería en Excel (núcleo: respaldo.js).
   function secRespaldo() {
