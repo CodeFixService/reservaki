@@ -1798,6 +1798,8 @@
 
   /* ----- 🌐 Tu dominio (paso 6): la tienda en su propio dominio con un CNAME. Sin dominio la marca es Reservaki. ----- */
   function dominioCard(el, b) {
+    // G206 🌐 Para TODOS (Gratis y Premium): panel común del núcleo (pides → el CM lo activa en Cloudflare → CNAME). Lo de abajo queda de respaldo.
+    if (window.CFX_MI_DOMINIO) { el.innerHTML = '<h2>🌐 Tu dominio</h2><div></div>'; return CFX_MI_DOMINIO.panel(el.lastElementChild, { rpc: (f, a) => K.rpc(f, a) }); }
     const cfg = window.BARB_CONFIG || {};
     const destino = cfg.DOMINIO_DESTINO || 'tiendas.codefix.cl';  // fallback origin de Cloudflare for SaaS (ver APP.md)
     const d = b.dominio || '';
