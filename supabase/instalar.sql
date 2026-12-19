@@ -18,7 +18,7 @@ create or replace function public.tz() returns text
 language sql immutable as $$ select 'America/Santiago'::text $$;
 
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '3.49'::text $$;
+language sql immutable as $$ select '3.50'::text $$;
 
 -- Lo nuevo de esta versión (llega en el push a todos al actualizar).
 create or replace function public.notas_version() returns text
@@ -14522,3 +14522,36 @@ do $$ begin
     insert into public.cfx_config (clave, valor) values ('g206_dominios', 'true'::jsonb) on conflict do nothing;
   end if;
 end $$;
+
+-- ---------- G206 · punto 1: un solo camino para el dominio (🌐 Mi dominio → aprobación del CM) ----------
+-- guardar_dominio (apps viejas) ya no guarda directo: pide o quita por el flujo nuevo. Nada se borra.
+create or replace function public.guardar_dominio(p_dominio text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r jsonb;
+begin
+  if nullif(trim(coalesce(p_dominio, '')), '') is null then r := public.cfx_dominio_quitar(); else r := public.cfx_dominio_pedir(p_dominio); end if;
+  if not coalesce((r ->> 'puede')::boolean, false) then raise exception 'Solo el dueño puede cambiar el dominio'; end if;
+  return jsonb_build_object('dominio', r -> 'dominio' ->> 'host', 'estado', r -> 'dominio' ->> 'estado');
+end $$;
+revoke all on function public.guardar_dominio(text) from public, anon;
+grant execute on function public.guardar_dominio(text) to authenticated;
+-- La marca de un dominio solo vale si el CM lo dejó ✅ activo (antes bastaba con guardarlo).
+create or replace function public.tienda_por_dominio(p_host text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.barberia_publica(b.codigo) || jsonb_build_object('dominio', b.dominio)
+  from public.barberias b,
+       lateral (select regexp_replace(regexp_replace(lower(trim(coalesce(p_host, ''))), ':[0-9]*$', ''), '\.+$', '') as h) x
+  where x.h <> '' and b.dominio is not null and (b.dominio = x.h or 'www.' || b.dominio = x.h or b.dominio = 'www.' || x.h)
+    and exists (select 1 from public.cfx_dominios d where d.negocio = b.id::text and d.estado = 'activo')
+  order by (b.dominio = x.h) desc limit 1
+$$;
+revoke all on function public.tienda_por_dominio(text) from public, anon;
+grant execute on function public.tienda_por_dominio(text) to anon, authenticated;
+-- Al activar, el dominio queda SOLO en ese negocio (si otro lo tenía guardado del sistema viejo, se le quita; su pedido sigue en la lista).
+create or replace function public.cfx_dominio_app_aplicar(p_negocio text, p_host text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if nullif(p_host, '') is not null then update public.barberias set dominio = null where dominio in (p_host, regexp_replace(p_host, '^www\.', '')) and id::text <> p_negocio; end if;
+  update public.barberias set dominio = nullif(p_host, '') where id::text = p_negocio;
+end $$;
+revoke all on function public.cfx_dominio_app_aplicar(text, text) from public, anon, authenticated;
