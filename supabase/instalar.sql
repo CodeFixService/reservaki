@@ -18,7 +18,7 @@ create or replace function public.tz() returns text
 language sql immutable as $$ select 'America/Santiago'::text $$;
 
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '3.51'::text $$;
+language sql immutable as $$ select '3.52'::text $$;
 
 -- Lo nuevo de esta versión (llega en el push a todos al actualizar).
 create or replace function public.notas_version() returns text
@@ -7799,6 +7799,7 @@ language sql immutable as $$
            {"k":"atraer","nombre":"Atraer clientes","ico":"megafono","emoji":"📣","detalle":"Promos, redes, reseñas y contenido"},
            {"k":"operacion","nombre":"Agenda y operación","ico":"calendario","emoji":"📅","detalle":"Reservas, esperas, accesos y visitas"},
            {"k":"analisis","nombre":"Números y reportes","ico":"grafico","emoji":"📊","detalle":"Estadísticas, ganancias y análisis"},
+           {"k":"inteligencia","nombre":"Inteligencia","ico":"chispa","emoji":"🧠","detalle":"Asistente que entiende lo que escribes, dictas o fotografías"},
            {"k":"plan","nombre":"Tu plan","ico":"estrella","emoji":"⭐","detalle":"Plan, módulos e invitaciones"},
            {"k":"otros","nombre":"Más herramientas","ico":"apps","emoji":"🧩","detalle":"Lo demás"}]'::jsonb
 $$;
@@ -7814,6 +7815,7 @@ language sql immutable as $$
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
     when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas') then 'operacion'
     when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
+    when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
@@ -8076,6 +8078,8 @@ language sql immutable as $$
          -- G164 b: 📱 equipos extra (no es un módulo de la app: se vende por cantidad, 'equipos_N'; núcleo sql/equipos.sql).
          -- G188: 🔀 otro negocio con el mismo correo (Barbería: barbería + spa). Plan y módulos se comparten; se vende aparte (no entra en el pack '*').
          ('otro_negocio', '🔀 Barbería + Spa', 'Abre tu spa (o tu barbería) con el mismo correo: tu Premium y TODOS tus módulos sirven para los dos, sin pagarlos dos veces.'),
+         -- G208 🧠 Asistente IA (las 5 apps con negocios; núcleo ia.js = CFX_IA): corre en el teléfono, sin servicios de pago.
+         ('ia', '🧠 Asistente IA', 'Escribe, dicta o saca una foto (cuaderno de fiados, boleta, patente): entiende qué quieres, te lleva a la opción y llena los datos. Corre en tu teléfono.'),
          ('equipos', '📱 Equipos extra', 'Más celulares, tablets o computadores conectados a la vez con cada cuenta de tu negocio.')
 $$;
 
@@ -14470,7 +14474,7 @@ create or replace function public.giftcard_canjear(p_codigo text, p_monto int) r
 language sql security definer set search_path = '' as $$ select public.cfx_giftcard_canjear(p_codigo, p_monto) $$;
 create or replace function public.giftcard_anular(p_id uuid) returns void
 language sql security definer set search_path = '' as $$ select public.cfx_giftcard_anular(p_id) $$;
-do $$ begin perform public.cfx_modulos_fichas(array['recordatorios', 'sellos', 'campanas', 'espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cierre_caja', 'contador', 'cupones'], array['recordatorios', 'sellos', 'campanas']); end $$;  -- G205 b: + 🧮 contador (llega APAGADO)  -- G205 e: + 🏷️ cupones (llega APAGADO)
+do $$ begin perform public.cfx_modulos_fichas(array['recordatorios', 'sellos', 'campanas', 'espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cierre_caja', 'contador', 'cupones', 'ia'], array['recordatorios', 'sellos', 'campanas']); end $$;  -- G205 b: + 🧮 contador (llega APAGADO)  -- G205 e: + 🏷️ cupones (llega APAGADO)  -- G208: + 🧠 ia (llega APAGADO)
 -- G198 #20 💵 Caja universal (núcleo sql/caja.sql): lo cobrado en la caja de la barbería en el rango (cuándo se anotó).
 -- Lo que entra al cajón = precio − abono pagado antes por link/transferencia + propina.
 create or replace function public.cfx_caja_efectivo_app(p_neg uuid, p_desde timestamptz, p_hasta timestamptz) returns jsonb

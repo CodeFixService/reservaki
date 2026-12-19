@@ -167,5 +167,8 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 ## 📴 G199 Sin internet (CADENA G199 parte 6; aún en rama)
 `shared/cuenta.js` rpc() central: con sesión, las escrituras 🟢/🟡 del inventario (lista ESCRIBE) van por `CFX_COLA.poner` (cfx_op: nunca duplica) y las lecturas clave (LEE: agenda/ocupacion, caja, clientes, pendientes…) por `CFX_COLA.leer` (sin red "📴 datos de hace X"). Con red = igual que antes. Sin red → Error `.cola` "Guardado sin internet ⏳" (C.accion lo muestra sin ⚠️ y cierra la hoja). Reservas/horas 🟡: si al volver el servidor rechaza (hora ocupada) → ⚠️ en la bandeja del núcleo con el motivo. 🔴 directo: pagos, chat, fotos, admin, /b/ y /r/ (invitado). Prueba SaaS/pruebas/g199f.js.
 
+## 🧠 G208 (4.31 · bd 3.52, núcleo 4.09)
+- Módulo 🧠 Asistente IA (núcleo shared/ia.js; ficha 'ia' APAGADA). Con el módulo prendido sale solo en el Más (Inteligencia) y en el buscador. Prueba: SaaS/pruebas/g208.js.
+
 ## 🗂️ G207 (4.30 · bd 3.51, núcleo 4.08)
 - Más del equipo agrupado por categoría (equipo.js: CFX_MENU.montar { categorias: true, nombres: { negocio: K.t('Tu_negocio') } }); los grupos propios (G, ORDEN_G) quedan como respaldo. Cliente sin cambio. Prueba: SaaS/pruebas/g207.js.
