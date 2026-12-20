@@ -1,6 +1,6 @@
 {
-  "version": "4.33",
-  "bd": "3.54",
+  "version": "4.34",
+  "bd": "3.55",
   "funcion": "1.5",
-  "notas": "🌐 Tu dominio propio se conecta solo. Módulos nuevos: 📦 Encargos con abono, 🛡️ Garantías, 📋 Ficha por cliente y 📅 Arriendos (sillón o sala). Toca Actualizar base."
+  "notas": "🚀 Novedades: cuando llegue un módulo nuevo lo verás en un aviso dentro de la app (máx. 3 veces, con «No mostrar más»). Lo que ya usas sigue igual. Toca Actualizar base."
 }

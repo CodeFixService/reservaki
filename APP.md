@@ -178,3 +178,6 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 
 ## ⛓️ G209 dominio + módulos universales (4.33 · bd 3.54, núcleo 4.11)
 - Módulos núcleo (APAGADOS): 📦 encargos · 🛡️ garantías · 📋 ficha por cliente · 📅 arriendos (unidad hora; caja solo arriendo y recargo). Sin 💬 ofertas ni 📏 tallas (la tabla existe, sin ficha). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
+
+## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (4.34 · bd 3.55, núcleo 4.12)
+- gancho cfx_modulos_plan_app() (FREE portafolio, reseñas, contador · PREMIOS recordatorios, sellos, campañas) + cfx_modulo_usado_app por dueño (espera, antifalta, membresías, productos, giftcards, otro_negocio) · bar_tiene mira cfx_modulo_ve · pop-up 🚀 al lanzar (núcleo lanzamientos.sql + ayuda.js). Lo lanza Josué en CM → 🧩 Módulos → 🚀 Lanzamientos. Detalle: SaaS/docs/CADENA-G210.md.
