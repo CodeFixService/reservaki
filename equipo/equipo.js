@@ -29,7 +29,7 @@
   const REVISION = ['en_revision', 'por_aprobar'];
   const tiene = (k) => K.barberiaTiene(k);
   const MOD53 = { portafolio: ['portafolio', 'Portafolio'], redes: ['agenda_redes', 'Reservas por WhatsApp e Instagram'], productos: ['productos', 'Productos y stock'],
-    giftcards: ['giftcards', 'Gift cards'], membresias: ['membresia', 'Membresía'], cupones: ['cupones', 'Cupones'], encargos: ['encargos', 'Encargos con abono'] };  // G205 e: + 🏷️ · G209 c: + 📦
+    giftcards: ['giftcards', 'Gift cards'], membresias: ['membresia', 'Membresía'], cupones: ['cupones', 'Cupones'], encargos: ['encargos', 'Encargos con abono'], garantias: ['garantias', 'Garantías'], ficha: ['ficha', 'Ficha técnica'] };  // G205 e: + 🏷️ · G209 c: + 📦
   const estrellas = (n) => n && n.total ? '<span class="nota">' + n.promedio + '</span>' : '';
   const alertaNegra = (ln) => ln ? '<div class="alerta-negra">⚠️ <span>Lista negra' + (ln.motivo ? ': ' + esc(ln.motivo) : '') + '</span></div>' : '';
 
@@ -62,7 +62,7 @@
     if (v === 'agenda' && q.get('r')) { mostrar('agenda'); abrirReserva(q.get('r'), true); return; }
     if (v === 'chat' && q.get('con')) { mostrar('chat'); Chat.abrir(q.get('con')); return; }
     if (v === 'avisos') { Avisos.abrir(); return; }
-    if (['misredes', 'portafolio', 'redes', 'productos', 'giftcards', 'cupones', 'encargos', 'membresias', 'plan', 'perfil', 'equipo', 'servicios', 'ajustes', 'estadisticas', 'ofertas', 'caja', 'links', 'horario', 'negocio', 'calificaciones', 'enlace', 'tiempos', 'resumen', 'volver', 'invitar', 'milink', 'respaldo', 'modulos', 'promos', 'recurrentes', 'negocios'].includes(v)) {
+    if (['misredes', 'portafolio', 'redes', 'productos', 'giftcards', 'cupones', 'encargos', 'garantias', 'ficha', 'membresias', 'plan', 'perfil', 'equipo', 'servicios', 'ajustes', 'estadisticas', 'ofertas', 'caja', 'links', 'horario', 'negocio', 'calificaciones', 'enlace', 'tiempos', 'resumen', 'volver', 'invitar', 'milink', 'respaldo', 'modulos', 'promos', 'recurrentes', 'negocios'].includes(v)) {
       mostrar('mas'); abrirSeccion(v === 'ajustes' ? 'negocio' : v); return;
     }
     mostrar(VISTAS[v] ? v : 'hoy');
@@ -428,6 +428,7 @@
       (r.reagendada ? '<div class="det-fila"><span>🔁 Reagendada</span><b>' + r.reagendada + ' vez/veces</b></div>' : '') +
       (r.nota ? '<div class="det-fila"><span>📝 Nota</span><b>' + esc(r.nota) + '</b></div>' : '') +
       (r.motivo ? '<div class="det-fila"><span>Motivo</span><b>' + esc(r.motivo) + (r.abono_destino ? ' · abono ' + ({ saldo: 'a favor', perdido: 'perdido', devolucion: r.devolucion === 'devuelta' ? 'devuelto' : 'por devolver' }[r.abono_destino]) : '') + '</b></div>' : '') +
+      '<div data-ficha style="margin-top:10px"></div><div data-garantia style="margin-top:10px"></div>' +  // G209 d 📋 ficha del cliente · 🛡️ garantía (núcleo; sin el módulo quedan vacíos)
       '<div data-avisos class="muted chico" style="margin-top:8px"></div>' +
       '<div class="btns">' +
       (r.tiene_comprobante ? '<button class="gris" data-a="comp">🧾 Comprobante</button>' : '') +
@@ -442,6 +443,10 @@
       (r.cliente_id ? '<button class="gris" data-a="chat">💬 Escribir</button>' : '') +
       (r.cliente_tel ? '<a class="btn wsp" target="_blank" rel="noopener" href="' + C.wa(r.cliente_tel, 'Hola ' + r.cliente.split(' ')[0] + ', te escribo de ' + bar().nombre + ' por tu hora del ' + C.cuando(r.inicio)) + '">WhatsApp</a>' : '') +
       '</div>');
+    // G209 d 📋 Ficha técnica del CLIENTE (la misma en todas sus horas) y 🛡️ garantía del servicio ya atendido.
+    if (window.CFX_FICHA && tiene('ficha') && (r.cliente_id || r.cliente_tel)) CFX_FICHA.boton(h.q('[data-ficha]'), { rpc: K.rpc, ref_tipo: 'cliente', ref_id: r.cliente_id || 'tel:' + String(r.cliente_tel).replace(/\D/g, '').slice(-9), titulo: r.cliente });
+    if (window.CFX_GARANTIAS && tiene('garantias') && r.estado === 'atendida') CFX_GARANTIAS.boton(h.q('[data-garantia]'), { rpc: K.rpc, ref_tipo: 'reserva', ref_id: r.id,
+      que: r.servicios.map((x) => x.nombre).join(' + '), nombre: r.cliente, tel: r.cliente_tel, cliente_uid: r.cliente_id || null, link: (tk) => K.linkBarberia(bar().codigo) + '#garantia=' + tk });
     K.rpc('avisos_de_reserva', { p_reserva: r.id }).then((av) => {
       if (!av.length) return;
       h.q('[data-avisos]').innerHTML = '<b>Avisos de esta hora</b><br>' + av.map((x) => esc(x.titulo) + ' → ' + esc(x.para) + ' · ' + C.hace(x.created_at) + ' ' +
@@ -853,6 +858,8 @@
       ['giftcards', '🎁', 'Gift cards', 'Tarjetas de regalo con código'],
       ['cupones', '🏷️', 'Cupones', 'Códigos de descuento al reservar'],  // G205 e (núcleo CFX_CUPONES)
       ...(window.CFX_ENCARGOS ? [['encargos', '📦', 'Encargos con abono', 'Lo que no tienes: abono y aviso al llegar']] : []),  // G209 c (núcleo CFX_ENCARGOS)
+      ...(window.CFX_GARANTIAS ? [['garantias', '🛡️', 'Garantías', 'Del servicio o producto: el cliente la usa en 1 toque']] : []),  // G209 d (núcleo)
+      ...(window.CFX_FICHA ? [['ficha', '📋', 'Ficha técnica', 'Tipo de pelo, máquina, alergias… de cada cliente']] : []),  // G209 d (núcleo)
       ['membresias', '🔁', 'Membresías', 'Plan mensual de ' + K.t('cortes')],
       ...(window.CFX_ANUNCIOS && CFX_ANUNCIOS.promos ? [['promos', '📣', 'Promo destacada', 'Tarjeta al abrir la app de tus clientes']] : []),
       ...(window.CFX_ESTUDIO ? [['estudio', '🎬', 'Estudio de contenido', 'Ideas para tus redes listas para copiar']] : []),  // G112 d (núcleo)
@@ -937,7 +944,10 @@
       misredes: () => CodeFixVitrina.redes.editor(seccion('📱 Mis redes'), { rpc: K.rpc }),  // G141 a (núcleo)
       portafolio: secPortafolio, redes: secRedes, productos: secProductos, giftcards: secGiftcards,
       cupones: () => CFX_CUPONES.panel(seccion('🏷️ Cupones'), { rpc: K.rpc, probar: (k) => P.upsell('Cupones', k) }),
-      encargos: () => CFX_ENCARGOS.panel(seccion('📦 Encargos con abono'), { rpc: K.rpc, probar: (k) => P.upsell('Encargos con abono', k), negocio: (bar() || {}).nombre || '', linkPublico: () => K.linkBarberia(bar().codigo) }),  // G209 c (núcleo)  // G205 e (núcleo) membresias: secMembresias,
+      encargos: () => CFX_ENCARGOS.panel(seccion('📦 Encargos con abono'), { rpc: K.rpc, probar: (k) => P.upsell('Encargos con abono', k), negocio: (bar() || {}).nombre || '', linkPublico: () => K.linkBarberia(bar().codigo) }),  // G209 c (núcleo)
+      membresias: secMembresias,  // G209 d: arreglo (desde G205 e quedó dentro de un comentario y 🔁 Membresías no abría)
+      garantias: () => CFX_GARANTIAS.panel(seccion('🛡️ Garantías'), { rpc: K.rpc, probar: (k) => P.upsell('Garantías', k), negocio: (bar() || {}).nombre || '', link: (tk) => K.linkBarberia(bar().codigo) + '#garantia=' + tk }),  // G209 d (núcleo)
+      ficha: () => CFX_FICHA.panel(seccion('📋 Ficha técnica'), { rpc: K.rpc, probar: (k) => P.upsell('Ficha técnica', k), plantilla: 'cabello' }),  // G209 d (núcleo)
       promos: () => CFX_ANUNCIOS.promos(seccion('📣 Promo destacada'), { rpc: K.rpc, probar: (k) => P.upsell('Promo destacada', k) }),  // G96 b (núcleo)
       estudio: () => CFX_ESTUDIO.montar(seccion('🎬 Estudio de contenido'), { rpc: K.rpc, probar: (k) => P.upsell('Estudio de contenido', k), nombre: (bar() || {}).nombre || '' }),  // G112 d (núcleo)
       // G162 🔁 Compras recurrentes (núcleo): sus clientes con cuenta + servicios y productos de la barbería.

@@ -119,7 +119,7 @@ $$;
 -- (Centro de Mando → Apps → 🧩) todo sigue como antes: solo Premium.
 -- G53 (2.82): módulos NUEVOS. NO vienen en Premium (Premium paga -20 %). Venta apagada = gratis para todos (como el núcleo).
 create or replace function public.bar_nuevos() returns text[]
-language sql immutable as $$ select array['espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cupones', 'encargos'] $$;  -- G209 c: + 📦 encargos  -- G205 e: + 🏷️ cupones  -- G188: + 🔀 otro_negocio  -- G96 b: + 📣 promos · G112 d: + 🎬 estudio
+language sql immutable as $$ select array['espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cupones', 'encargos', 'garantias', 'ficha'] $$;  -- G209 d: + 🛡️ garantias, 📋 ficha · G209 c: + 📦 encargos  -- G205 e: + 🏷️ cupones  -- G188: + 🔀 otro_negocio  -- G96 b: + 📣 promos · G112 d: + 🎬 estudio
 create or replace function public.bar_modulo_clave(p_clave text) returns text
 language sql immutable as $$
   select case when p_clave in ('recordatorios', 'recordar_wsp') then 'recordatorios' when p_clave = 'sellos' then 'sellos'
@@ -14677,11 +14677,15 @@ begin
 end $$;
 
 -- Pública: ficha de un PRODUCTO en la página del local (solo ref_tipo 'producto'; sin el módulo = null).
+--   p_ref null → {refs: [claves de productos que tienen ficha]} (la tienda muestra "📋 Ficha técnica" solo en esos).
 create or replace function public.cfx_ficha_publica(p_llave text, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid := public._cfx_loc_llave(p_llave); f public.cfx_fichas; cs jsonb;
 begin
   if n is null or not public._cfx_loc_mod('ficha', n) then return null; end if;
+  if p_ref is null then
+    return jsonb_build_object('refs', (select coalesce(jsonb_agg(ref_id), '[]') from (select ref_id from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and datos <> '{}' limit 2000) x));
+  end if;
   select * into f from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and ref_id = left(coalesce(p_ref, ''), 64);
   if f.id is null then return null; end if;
   cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
@@ -15376,6 +15380,10 @@ create or replace function public.cfx_encargos_nombre_app(p_negocio uuid) return
 language sql stable security definer set search_path = '' as $$ select nullif(trim(b.nombre), '') from public.barberias b where b.id = p_negocio $$;
 revoke all on function public.cfx_encargos_yo_app(), public.cfx_encargos_modulo_app(uuid), public.cfx_encargos_caja_app(uuid, int, text, text),
   public.cfx_encargos_llave_app(text), public.cfx_encargos_nombre_app(uuid) from public, anon, authenticated;
+-- G209 d 🛡️ garantías · 📋 ficha (núcleo): módulo del local = bar_tiene (como encargos). Quién llama / llave / nombre: ganchos de encargos.
+create or replace function public.cfx_local_modulo_app(p_clave text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$ select public.bar_tiene(p_clave, p_negocio) $$;
+revoke all on function public.cfx_local_modulo_app(text, uuid) from public, anon, authenticated;
 
 -- ---------- G195 🧩 MÓDULOS COMERCIALES: las fichas de Barbería en el registro del núcleo (CM → Control → 🧩 Módulos) ----------
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
@@ -15454,7 +15462,7 @@ create or replace function public.giftcard_canjear(p_codigo text, p_monto int) r
 language sql security definer set search_path = '' as $$ select public.cfx_giftcard_canjear(p_codigo, p_monto) $$;
 create or replace function public.giftcard_anular(p_id uuid) returns void
 language sql security definer set search_path = '' as $$ select public.cfx_giftcard_anular(p_id) $$;
-do $$ begin perform public.cfx_modulos_fichas(array['recordatorios', 'sellos', 'campanas', 'espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cierre_caja', 'contador', 'cupones', 'ia', 'encargos'], array['recordatorios', 'sellos', 'campanas']); end $$;  -- G209 c: + 📦 encargos (llega APAGADO)  -- G205 b: + 🧮 contador (llega APAGADO)  -- G205 e: + 🏷️ cupones (llega APAGADO)  -- G208: + 🧠 ia (llega APAGADO)
+do $$ begin perform public.cfx_modulos_fichas(array['recordatorios', 'sellos', 'campanas', 'espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cierre_caja', 'contador', 'cupones', 'ia', 'encargos', 'garantias', 'ficha'], array['recordatorios', 'sellos', 'campanas']); end $$;  -- G209 c: + 📦 encargos (llega APAGADO)  -- G205 b: + 🧮 contador (llega APAGADO)  -- G205 e: + 🏷️ cupones (llega APAGADO)  -- G208: + 🧠 ia (llega APAGADO)
 -- G198 #20 💵 Caja universal (núcleo sql/caja.sql): lo cobrado en la caja de la barbería en el rango (cuándo se anotó).
 -- Lo que entra al cajón = precio − abono pagado antes por link/transferencia + propina.
 create or replace function public.cfx_caja_efectivo_app(p_neg uuid, p_desde timestamptz, p_hasta timestamptz) returns jsonb
