@@ -128,6 +128,7 @@
     }
     html += '<div id="bEncargos"></div>';  // G209 c 📦 encargos (núcleo; sin el módulo queda vacío)
     html += '<div id="bGarantias"></div>';  // G209 d 🛡️ tus garantías (#garantia=… en el link; núcleo)
+    html += '<div id="bArriendos"></div>';  // G209 e 📅 arriendos: sillón/sala con su disponibilidad + tus arriendos (#arriendo=…; núcleo)
     // Equipo y datos
     html += '<div class="sec-tit">' + K.t('emoji') + ' Nuestro equipo</div><div class="card"><ul class="list">' + V.barberos.map((x) =>
       '<li>' + C.avatar(x) + '<div class="grow"><b>' + esc(x.nombre) + '</b>' + (x.descripcion ? '<div class="sub">' + esc(x.descripcion) + '</div>' : '') +
@@ -145,6 +146,8 @@
     if (window.CFX_ENCARGOS) encargos(); else addEventListener('load', encargos);
     const garantias = () => window.CFX_GARANTIAS && $('bGarantias') && CFX_GARANTIAS.publico($('bGarantias'), { rpc: (f, x) => K.rpc(f, x) });  // G209 d 🛡️
     if (window.CFX_GARANTIAS) garantias(); else addEventListener('load', garantias);
+    const arriendos = () => window.CFX_ARRIENDOS && $('bArriendos') && CFX_ARRIENDOS.publico($('bArriendos'), { rpc: (f, x) => K.rpc(f, x), llave: V.codigo });  // G209 e 📅
+    if (window.CFX_ARRIENDOS) arriendos(); else addEventListener('load', arriendos);
     if ($('bIrReservar')) $('bIrReservar').onclick = () => $('reservar').scrollIntoView({ behavior: 'smooth' });
     if ($('bCuenta')) $('bCuenta').onclick = crearCuenta;
     app.querySelectorAll('[data-t]').forEach((li) => li.onclick = () => { location.href = '../r/?t=' + li.dataset.t; });

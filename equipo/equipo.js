@@ -860,6 +860,7 @@
       ...(window.CFX_ENCARGOS ? [['encargos', '📦', 'Encargos con abono', 'Lo que no tienes: abono y aviso al llegar']] : []),  // G209 c (núcleo CFX_ENCARGOS)
       ...(window.CFX_GARANTIAS ? [['garantias', '🛡️', 'Garantías', 'Del servicio o producto: el cliente la usa en 1 toque']] : []),  // G209 d (núcleo)
       ...(window.CFX_FICHA ? [['ficha', '📋', 'Ficha técnica', 'Tipo de pelo, máquina, alergias… de cada cliente']] : []),  // G209 d (núcleo)
+      ...(window.CFX_ARRIENDOS ? [['arriendos', '📅', 'Arriendos', 'Sillón o sala por hora, día o mes']] : []),  // G209 e (núcleo)
       ['membresias', '🔁', 'Membresías', 'Plan mensual de ' + K.t('cortes')],
       ...(window.CFX_ANUNCIOS && CFX_ANUNCIOS.promos ? [['promos', '📣', 'Promo destacada', 'Tarjeta al abrir la app de tus clientes']] : []),
       ...(window.CFX_ESTUDIO ? [['estudio', '🎬', 'Estudio de contenido', 'Ideas para tus redes listas para copiar']] : []),  // G112 d (núcleo)
@@ -948,6 +949,8 @@
       membresias: secMembresias,  // G209 d: arreglo (desde G205 e quedó dentro de un comentario y 🔁 Membresías no abría)
       garantias: () => CFX_GARANTIAS.panel(seccion('🛡️ Garantías'), { rpc: K.rpc, probar: (k) => P.upsell('Garantías', k), negocio: (bar() || {}).nombre || '', link: (tk) => K.linkBarberia(bar().codigo) + '#garantia=' + tk }),  // G209 d (núcleo)
       ficha: () => CFX_FICHA.panel(seccion('📋 Ficha técnica'), { rpc: K.rpc, probar: (k) => P.upsell('Ficha técnica', k), plantilla: 'cabello' }),  // G209 d (núcleo)
+      arriendos: () => CFX_ARRIENDOS.panel(seccion('📅 Arriendos'), { rpc: K.rpc, probar: (k) => P.upsell('Arriendos', k), negocio: (bar() || {}).nombre || '', unidad: 'hora',
+        link: (tk) => K.linkBarberia(bar().codigo) + '#arriendo=' + tk }),  // G209 e (núcleo)
       promos: () => CFX_ANUNCIOS.promos(seccion('📣 Promo destacada'), { rpc: K.rpc, probar: (k) => P.upsell('Promo destacada', k) }),  // G96 b (núcleo)
       estudio: () => CFX_ESTUDIO.montar(seccion('🎬 Estudio de contenido'), { rpc: K.rpc, probar: (k) => P.upsell('Estudio de contenido', k), nombre: (bar() || {}).nombre || '' }),  // G112 d (núcleo)
       // G162 🔁 Compras recurrentes (núcleo): sus clientes con cuenta + servicios y productos de la barbería.
