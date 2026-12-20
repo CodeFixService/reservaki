@@ -175,3 +175,6 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 
 ## 🗂️ G207 (4.30 · bd 3.51, núcleo 4.08)
 - Más del equipo agrupado por categoría (equipo.js: CFX_MENU.montar { categorias: true, nombres: { negocio: K.t('Tu_negocio') } }); los grupos propios (G, ORDEN_G) quedan como respaldo. Cliente sin cambio. Prueba: SaaS/pruebas/g207.js.
+
+## ⛓️ G209 dominio + módulos universales (4.33 · bd 3.54, núcleo 4.11)
+- Módulos núcleo (APAGADOS): 📦 encargos · 🛡️ garantías · 📋 ficha por cliente · 📅 arriendos (unidad hora; caja solo arriendo y recargo). Sin 💬 ofertas ni 📏 tallas (la tabla existe, sin ficha). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
