@@ -17,6 +17,8 @@
   async function cargar() {
     // G98 ⚡ mientras espera el abono, pregunta también a Mercado Pago (solo si abrió el pago).
     try { R = await K.rpc(!R || R.estado === 'esperando_abono' ? 'reserva_mp_revisar' : 'reserva_ver', { p_token: token }); } catch (e) { mostrar('<div class="card err">' + esc(e.message) + '</div>'); return false; }
+    // G213 🪶 Los botones de pago (núcleo pagos.js) se bajan solo si el negocio cobra en línea; si no cargan, queda el botón de Mercado Pago.
+    if (R && R.estado === 'esperando_abono' && R.barberia && R.barberia.mp && !window.CFX_PAGOS) { await new Promise((ok) => CFX_LISTO(ok)); if (window.CFX_PUBLICA) await CFX_PUBLICA.traer('pagos').catch(() => { /* botón simple */ }); }
     if (R && R.barberia && window.Rubro) Rubro.fijar(R.barberia.rubro);  // 🌿 textos según el rubro
     if (!R) {
       mostrar('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">🤔</div><h2 style="justify-content:center">No encontramos esta reserva</h2>' +
