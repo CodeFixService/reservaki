@@ -1,6 +1,6 @@
 {
-  "version": "4.38",
-  "bd": "3.57",
-  "funcion": "1.5",
-  "notas": "🛠️ Arreglos: el buscador junta mejor las palabras clave y la IA avanzada descarga mejor."
+  "version": "4.39",
+  "bd": "3.58",
+  "funcion": "1.6",
+  "notas": "🛠️ Mejoras internas de estabilidad."
 }
