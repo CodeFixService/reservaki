@@ -747,24 +747,32 @@ reset role;
 select pg_temp.ok(prueba.si($q$exists (select 1 from public.caja where servicio = '🔁 Membresía 4 sesiones' and cliente_nombre = 'Clara')$q$), 'membresía del spa = sesiones al mes (en la caja)');
 select pg_temp.ok(prueba.si($q$not exists (select 1 from public.caja where servicio like '%sesiones%' and barberia_id = (select id from public.barberias where nombre = 'Barbería Test'))$q$), 'la barbería sigue con cortes');
 
--- 🌐 Paso 6 (bd 3.35): dominio propio por tienda.
+-- 🌐 Dominio propio (G206/G209): el dueño lo PIDE (⏳ pedido), el CM lo deja ✅ activo y recién ahí barberias.dominio se llena.
 reset role;
 select pg_temp.ok(public.dominio_valido(' HTTPS://Reservas.SpaCalma.cl/b/?x=1 ') = 'reservas.spacalma.cl', 'el dominio se normaliza (https, ruta, mayúsculas)');
 select pg_temp.ok(public.dominio_valido('') is null, 'vacío = sin dominio');
 select pg_temp.debe_fallar($$select public.dominio_valido('no es dominio')$$, 'dominio válido');
 select pg_temp.debe_fallar($$select public.dominio_valido('mitienda.workers.dev')$$, 'no es tuyo');
 select pg_temp.como('spa@test.cl');
-select pg_temp.ok((public.guardar_dominio('https://reservas.spacalma.cl/') ->> 'dominio') = 'reservas.spacalma.cl', 'el dueño guarda su dominio');
-select pg_temp.ok((public.mi_cuenta() -> 'barberia' ->> 'dominio') = 'reservas.spacalma.cl', 'mi_cuenta trae el dominio');
+select pg_temp.ok((public.guardar_dominio('https://reservas.spacalma.cl/') ->> 'estado') = 'pedido', 'el dueño pide su dominio (queda ⏳ pedido)');
+select pg_temp.ok((public.mi_cuenta() -> 'barberia' ->> 'dominio') is null, 'mientras el CM no lo activa, la tienda no cambia');
 reset role;
 select pg_temp.como('dueno@test.cl');
-select pg_temp.debe_fallar($$select public.guardar_dominio('reservas.spacalma.cl')$$, 'ya lo usa otra tienda');
-select pg_temp.debe_fallar($$select public.guardar_dominio('www.reservas.spacalma.cl')$$, 'ya lo usa otra tienda');
+select pg_temp.debe_fallar($$select public.guardar_dominio('reservas.spacalma.cl')$$, 'ya lo usa otro negocio');
 reset role;
 select pg_temp.como('ana@test.cl');
 select pg_temp.debe_fallar($$select public.guardar_dominio('ana.cl')$$, 'Solo el dueño');
 reset role;
 select pg_temp.debe_fallar($$update public.barberias set dominio = 'MAL DOMINIO' where nombre = 'Barbería Tres'$$, 'barberias_dominio_ck');
+set role anon;
+select pg_temp.ok(public.tienda_por_dominio('reservas.spacalma.cl') is null, 'pedido (sin activar) no abre la tienda');
+reset role;
+-- el CM lo activa (Control → 🌐 Dominio → ✅ Activar)
+update public.cfx_dominios set estado = 'activo' where host = 'reservas.spacalma.cl';
+select public.cfx_dominio_app_aplicar(negocio, host) from public.cfx_dominios where host = 'reservas.spacalma.cl';
+select pg_temp.como('spa@test.cl');
+select pg_temp.ok((public.mi_cuenta() -> 'barberia' ->> 'dominio') = 'reservas.spacalma.cl', 'activo: mi_cuenta trae el dominio');
+reset role;
 set role anon;
 select pg_temp.ok((public.tienda_por_dominio('Reservas.SpaCalma.cl:443') ->> 'codigo') = :'spa_cod', 'la tienda se encuentra por el host (sin cuenta)');
 select pg_temp.ok((public.tienda_por_dominio('www.reservas.spacalma.cl') ->> 'rubro') = 'spa', 'también con www, y trae el rubro');
@@ -772,7 +780,8 @@ select pg_temp.ok(public.tienda_por_dominio('desconocido.cl') is null, 'host des
 select pg_temp.debe_fallar($$select public.guardar_dominio('x.cl')$$, 'permission denied');
 reset role;
 select pg_temp.como('spa@test.cl');
-select pg_temp.ok((public.guardar_dominio('') ->> 'dominio') is null, 'el dueño lo puede quitar');
+select pg_temp.ok((public.guardar_dominio('') ->> 'estado') = 'baja', 'el dueño lo puede quitar (queda de baja para el CM)');
+select pg_temp.ok((public.mi_cuenta() -> 'barberia' ->> 'dominio') is null, 'al quitarlo deja de abrir al tiro');
 reset role;
 
 -- 🏪 bd 3.38: un correo, varios negocios (barbería + spa), plan compartido.
