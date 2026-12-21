@@ -13,7 +13,7 @@
   Avisos.montar({ titulo: 'Administración', sinLogo: true });  // admin y socios: solo "Administración", sin logo
   C.marca();
   let barberias = [];
-  let ajustes = await K.ajustes();
+  let ajustes = await K.ajustes(true);
   const MB = (b) => (b / 1048576).toFixed(1) + ' MB';
 
   /* ---------- Navegación ---------- */
@@ -379,7 +379,7 @@
   const seccion = () => zona;
   async function abrirAjuste(s) {
     if (!zona || !zona.isConnected) { mostrar('ajustes'); return AJ.abrir(s); }
-    ajustes = await K.ajustes();
+    ajustes = await K.ajustes(true);
     ({ socios: secSocios, qr: () => qrRegistro(), reglas: secReglas, push: secPush, calificaciones: secCalif, registro: secRegistro,
       cuenta: () => window.CFX_PERFIL.montar(seccion()) })[s]();
   }
@@ -411,7 +411,7 @@
       const p = {};
       z.querySelectorAll('[data-r]').forEach((i) => { p[i.dataset.r] = i.value; });
       await K.rpc('admin_guardar_reglas', { p });
-      ajustes = await K.ajustes();
+      ajustes = await K.ajustes(true);
     }, '✅ Reglas guardadas');
   }
 

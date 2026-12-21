@@ -660,7 +660,7 @@
     el.querySelectorAll('[data-c]').forEach((b) => { b.classList.toggle('on', b.dataset.c === cajaQuien); b.onclick = () => { cajaQuien = b.dataset.c; caja(); }; });
     $('bAnotar').onclick = () => (window.CFX_VENTA && window.CFX_MENU ? ventaNueva() : anotar());
     if ($('bVenderProd')) $('bVenderProd').onclick = () => elegirProducto();
-    if (window.CFX_VENTA && window.CFX_MENU) { $('bAnotar').textContent = '🛒 Nueva venta'; if ($('bVenderProd')) $('bVenderProd').parentNode.remove(); }
+    if (window.CFX_VENTA && window.CFX_MENU) $('bAnotar').textContent = '🛒 Nueva venta';  // G213: 🛍️ Vender producto se queda siempre (antes se borraba si el núcleo ya había cargado)
     const [d1, d2] = rangos[cajaRango];
     let l = [];
     try { l = await K.rpc('ver_caja', { p_desde: d1, p_hasta: d2, p_barbero: cajaQuien === '*' ? null : cajaQuien }); }

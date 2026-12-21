@@ -173,6 +173,8 @@
         limpiar: async () => { await rpc('limpiar_avisos'); if (window.Avisos) window.Avisos.actualizar(); }
       } });
     if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(window.CFX_AYUDA_PEND);
+    // G213: el panel se pinta cuando YA llegaron todos los archivos del núcleo (si no, entrando directo a #caja faltaban botones según qué alcanzó a cargar).
+    if (window.CFX_LISTO) await new Promise((ok) => CFX_LISTO(ok));
     return a;
   }
 
@@ -276,10 +278,8 @@
   async function pushActivo() { try { return !!(await suscripcionActual()); } catch (e) { return false; } }
 
   /* ---------- Ajustes públicos del admin (precio, link de pago, WhatsApp) ---------- */
-  async function ajustes() {
-    try { const s = await rpc('ajustes_publicos'); C.guardar('ajustes', s); return s; }
-    catch (e) { return C.leer('ajustes', {}); }
-  }
+  // G213 🪶 Guardados en el teléfono (núcleo cola.js → fresco). ajustes(true) = recién pedidos: al pagar, al guardar reglas o para saber qué versión está liberada.
+  const ajustes = (forzar) => global.CFX_COLA.fresco('barb:ajustes', () => rpc('ajustes_publicos'), { forzar: forzar === true, version: C.version });
 
   /* ---------- Planes Free / Premium (los edita el admin) ---------- */
   const PLANES_BASE = {
@@ -414,7 +414,7 @@
     let nueva = '';
     try { nueva = String((await (await fetch(C.raiz() + 'version.json', { cache: 'no-store' })).json()).version); } catch (e) { return; }
     if (!nueva || !mayor(nueva, C.version)) return;
-    const s = await ajustes();
+    const s = await ajustes(true);
     const lib = s.version_liberada || '';
     const admin = !!(cuenta && cuenta.is_admin);
     if (!admin && (!lib || mayor(nueva, lib))) return;

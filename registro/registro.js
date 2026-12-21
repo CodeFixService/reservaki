@@ -13,7 +13,7 @@
 
   let yo = null, quien = null;
   try { yo = await K.refrescar(); } catch (e) { yo = null; }
-  await K.ajustes();
+  await K.ajustes(true);
   if (ref) { try { quien = await K.rpc('ref_publico', { p_ref: ref }); } catch (e) { quien = null; } }
   const regalo = 0;  // G95: ya no hay regalo al crear la barbería; la prueba Premium es con el botón 🎁 (una vez)
   const abierto = K.regla('registro_barberias') > 0;

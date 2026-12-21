@@ -108,7 +108,7 @@
   /* ---------- Mi plan: pagar con el link y subir el comprobante (lo aprueba CodeFix) ---------- */
   async function plan(el) {
     const a = await K.refrescar() || K.cuenta;
-    const s = await K.ajustes();
+    const s = await K.ajustes(true);
     const grupo = K.grupoDe(a.role);
     const info = K.planInfo(grupo, 'premium');
     // G95: barbería y cliente prueban con el botón 🎁 (núcleo: una vez por correo). Base vieja: solo el cliente, con sus días.
