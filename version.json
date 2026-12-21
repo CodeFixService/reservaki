@@ -1,6 +1,6 @@
 {
-  "version": "4.34",
-  "bd": "3.55",
+  "version": "4.35",
+  "bd": "3.56",
   "funcion": "1.5",
-  "notas": "🚀 Novedades: cuando llegue un módulo nuevo lo verás en un aviso dentro de la app (máx. 3 veces, con «No mostrar más»). Lo que ya usas sigue igual. Toca Actualizar base."
+  "notas": "🛠️ Arreglos: términos con el nombre correcto, pestaña 🧠 IA estable, módulos recomendados para tu rubro y avisos solos a tus clientes. Toca Actualizar base."
 }
