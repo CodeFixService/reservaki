@@ -1,6 +1,6 @@
 {
-  "version": "4.37",
-  "bd": "3.56",
+  "version": "4.38",
+  "bd": "3.57",
   "funcion": "1.5",
-  "notas": "✨ Nuevo: botón flotante del Asistente (lo mueves, lo agrandas o achicas, y si lo quitas vuelve en Más → Botón flotante). 🛠️ Arreglo: la IA avanzada vuelve a cargar."
+  "notas": "🛠️ Arreglos: el buscador junta mejor las palabras clave y la IA avanzada descarga mejor."
 }

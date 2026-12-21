@@ -1,6 +1,6 @@
-# APP.md · 💈 Barbería
+# APP.md · 💈 Reservaki (ex Barbería)
 
-Leer esto antes que el código (G42j). Repo Barberia · id `barberia` · Supabase gxlabxuttnxvzkucckef.
+Leer esto antes que el código (G42j). Repo `reservaki` (carpeta Barberia) · id `barberia` · Supabase gxlabxuttnxvzkucckef.
 Reservas con abono para barberías: agenda, caja, clientes, link/QR para reservar. Free / Premium / 🧩 módulos (G53: Premium trae solo los 3 primeros; los nuevos se compran aparte, Premium -20 %). Clientes NO pagan.
 
 ## Quién usa qué
@@ -48,7 +48,7 @@ Reservas con abono para barberías: agenda, caja, clientes, link/QR para reserva
 planes, planes_info, profiles, barberias, bar_portafolio, bar_giftcards, bar_giftcard_usos, bar_membresias, bar_membresia_usos, bar_productos, user_invites, app_settings, textos, auditoria, app_secrets, push_subscriptions, avisos, licenses, requests, pagos, servicios, bloqueos, ofertas, reservas, calificaciones, lista_negra, lista_espera, caja, messages, blocks, reports, actualizaciones.
 
 ## Versiones
-`shared/core.js` l.11 + `version.json` (version, bd, notas = SOLO categorías) + `db_version()` en instalar.sql. Ahora: 4.08 · bd 3.39 (antes 3.97 · bd 3.35) · enviar 1.4 (rama spa-rubro; main va en 3.92 · bd 3.32, ver «Merge»).
+SIEMPRE con `python3 SaaS/nucleo/versiones.py --subir barberia` · `shared/core.js` l.11 + `version.json` (version, bd, notas = SOLO categorías) + `db_version()` en instalar.sql (l.21). Ahora: ver `version.json` (al cierre de G212: 4.38 · bd 3.57 · enviar 1.5; spa-rubro ya está en main).
 Auto-actualizar compara con `bd` de version.json (antes con `version` → se reinstalaba cada 10 min; arreglado en 2.79).
 
 - G95 (3.22 · bd 3.01): la barbería parte FREE (sin dias_regalo) · probar_premium → núcleo cfx_pro_probar (barbería y cliente, 1 vez por correo) · mi_cuenta.prueba_pro → botón 🎁 en Mi plan (shared/perfil.js) · trial_used de antes → cfx_pruebas_usadas. Prueba: SaaS/pruebas/g95.js.
@@ -164,7 +164,7 @@ Cierre (3.97, sin cambios de BD): todas las pruebas pasan. `correr.sh` (SQL) ✅
 ## 🧩 G195 (núcleo 4.00) módulos = derechos de uso
 Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulos_fichas(lista, premium) + cfx_modulos_app lee el registro). Módulo nuevo → agregarlo a esa lista (llega APAGADO al precio general). Acceso SOLO con cfx_modulo_de. Precios/ofertas/cupones/regalos: CM → Control → 🧩 Módulos. ⭐ Premium de fábrica: recordatorios, sellos, campanas (15 fichas). cfx_modulo_plan_app → false (Premium sale de la ficha; bar_tiene sigue para planes).
 
-## 📴 G199 Sin internet (CADENA G199 parte 6; aún en rama)
+## 📴 G199 Sin internet (CADENA G199 parte 6; EN MAIN desde G201)
 `shared/cuenta.js` rpc() central: con sesión, las escrituras 🟢/🟡 del inventario (lista ESCRIBE) van por `CFX_COLA.poner` (cfx_op: nunca duplica) y las lecturas clave (LEE: agenda/ocupacion, caja, clientes, pendientes…) por `CFX_COLA.leer` (sin red "📴 datos de hace X"). Con red = igual que antes. Sin red → Error `.cola` "Guardado sin internet ⏳" (C.accion lo muestra sin ⚠️ y cierra la hoja). Reservas/horas 🟡: si al volver el servidor rechaza (hora ocupada) → ⚠️ en la bandeja del núcleo con el motivo. 🔴 directo: pagos, chat, fotos, admin, /b/ y /r/ (invitado). Prueba SaaS/pruebas/g199f.js.
 
 ## 🧠 G209 (4.32 · bd 3.53, núcleo 4.10)
@@ -184,3 +184,8 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (4.34 · bd 3.55, núcleo 4.12)
 - gancho cfx_modulos_plan_app() (FREE portafolio, reseñas, contador · PREMIOS recordatorios, sellos, campañas) + cfx_modulo_usado_app por dueño (espera, antifalta, membresías, productos, giftcards, otro_negocio) · bar_tiene mira cfx_modulo_ve · pop-up 🚀 al lanzar (núcleo lanzamientos.sql + ayuda.js). Lo lanza Josué en CM → 🧩 Módulos → 🚀 Lanzamientos. Detalle: SaaS/docs/CADENA-G210.md.
+
+## ⛓️ G212 lo que quedó de la revisión (4.38 · bd 3.57, núcleo 4.16)
+- `supabase/pruebas/prueba.sql`: el bloque 🌐 sigue el flujo de hoy (dueño pide → ⏳ pedido → CM ✅ activa → mi_cuenta/tienda_por_dominio; quitar = baja); la suite entera pasa (`./correr.sh`).
+- Caja (equipo/equipo.js ventaNueva) = CFX_VENTA: servicios y 🛍️ productos en el mismo cajón; anotar sin servicio avisa (G167) · Más con las categorías universales G207 (Tu barbería · Ventas y caja · Clientes y fidelidad · Atraer clientes…).
+- 💡 Pendiente (G213): a veces al entrar directo a #caja no se pinta "🛍️ Vender producto" aunque tenga el módulo (🛒 Nueva venta igual ofrece los productos).
