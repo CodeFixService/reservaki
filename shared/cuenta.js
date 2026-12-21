@@ -173,8 +173,9 @@
         limpiar: async () => { await rpc('limpiar_avisos'); if (window.Avisos) window.Avisos.actualizar(); }
       } });
     if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(window.CFX_AYUDA_PEND);
-    // G213: el panel se pinta cuando YA llegaron todos los archivos del núcleo (si no, entrando directo a #caja faltaban botones según qué alcanzó a cargar).
-    if (window.CFX_LISTO) await new Promise((ok) => CFX_LISTO(ok));
+    // G213: entrando directo a una pantalla (#caja…) se pinta cuando YA llegaron todos los archivos del núcleo (si no, faltaban botones según qué alcanzó a cargar).
+    // El Inicio no espera: no los necesita y esperar lo atrasaba 0,3 s.
+    if (window.CFX_LISTO && !/^#?(hoy|inicio)?$/.test(location.hash)) await new Promise((ok) => CFX_LISTO(ok));
     return a;
   }
 
