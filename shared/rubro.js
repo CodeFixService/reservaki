@@ -112,6 +112,6 @@
   global.Rubro = { t, fijar, aplicar, DIC, valido, catEmoji, servicios, recordarCats, adaptar, get rubro() { return actual(); } };
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-rubro', rubro);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => aplicar()); else aplicar();
+    if (window.CFX_LISTO) CFX_LISTO(() => aplicar()); else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => aplicar()); else aplicar();
   }
 })(window);
