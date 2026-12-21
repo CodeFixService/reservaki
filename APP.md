@@ -179,7 +179,7 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 ## ⛓️ G209 dominio + módulos universales (4.33 · bd 3.54, núcleo 4.11)
 - Módulos núcleo (APAGADOS): 📦 encargos · 🛡️ garantías · 📋 ficha por cliente · 📅 arriendos (unidad hora; caja solo arriendo y recargo). Sin 💬 ofertas ni 📏 tallas (la tabla existe, sin ficha). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
 
-## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (4.35 · bd 3.56, núcleo 4.13)
+## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (4.36 · bd 3.56, núcleo 4.14)
 - Términos con el nombre de la app · cfx_negocio_rubro_app (rubro del negocio activo) · cfx_aviso_cliente_app (cuenta cliente por teléfono, sin link). Pruebas g211p1…p6. Detalle: docs/CADENA-G211.md (en el CM).
 
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (4.34 · bd 3.55, núcleo 4.12)
