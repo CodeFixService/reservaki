@@ -30,6 +30,17 @@
   const tiene = (k) => K.barberiaTiene(k);
   const MOD53 = { portafolio: ['portafolio', 'Portafolio'], redes: ['agenda_redes', 'Reservas por WhatsApp e Instagram'], productos: ['productos', 'Productos y stock'],
     giftcards: ['giftcards', 'Gift cards'], membresias: ['membresia', 'Membresía'], cupones: ['cupones', 'Cupones'], encargos: ['encargos', 'Encargos con abono'], garantias: ['garantias', 'Garantías'], ficha: ['ficha', 'Ficha técnica'] };  // G205 e: + 🏷️ · G209 c: + 📦
+  // G215 🔒: en el ☰ Más del dueño, lo que no tiene encendido va con candado a la pestaña "Apagados"; al encenderlo vuelve solo a su categoría.
+  // Los del núcleo (promo, estudio, compras recurrentes) no vienen en la cuenta: se preguntan una vez con cfx_modulos (sin respuesta = no se marca nada).
+  let MODS = null;
+  const cargarMods = async () => { MODS = await K.rpc('cfx_modulos').catch(() => null); if ($('v-mas').querySelector('.cfx-aj-w')) mas(); };
+  const MODN = { promos: 'promos', estudio: 'estudio', recurrentes: 'suscripciones', arriendos: 'arriendos' };
+  const candado = (s) => {
+    if (!dueno()) return {};
+    if (MODN[s]) return MODS && MODS[MODN[s]] === false ? { dato: '🔒', apagado: true } : {};
+    if (MOD53[s]) return tiene(MOD53[s][0]) ? {} : { dato: '🔒', apagado: true };
+    return (s === 'estadisticas' && !tiene('estadisticas')) || (s === 'volver' && !tiene('recuperar')) ? { dato: '🔒 PRO', apagado: true } : {};
+  };
   const estrellas = (n) => n && n.total ? '<span class="nota">' + n.promedio + '</span>' : '';
   const alertaNegra = (ln) => ln ? '<div class="alerta-negra">⚠️ <span>Lista negra' + (ln.motivo ? ': ' + esc(ln.motivo) : '') + '</span></div>' : '';
 
@@ -895,7 +906,7 @@
     const ORDEN_G = [K.t('Tu_negocio'), 'Ventas y clientes', 'Vender más', 'Tu trabajo', 'Tu plan', 'Configuración'];
     const pos = (i) => { const k = ORDEN_G.indexOf(G[i[0]] || 'Tu trabajo'); return k < 0 ? ORDEN_G.length : k; };
     const K2 = { plan: 'premium', invitar: 'invitar' };
-    const L = items.filter((i) => i[0] !== 'perfil' && i[0] !== 'soporte').map((i, n) => [i, n]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map((x) => x[0]).map((i) => ({ k: K2[i[0]] || i[0], ico: i[1], t: i[2], d: i[3], grupo: G[i[0]] || 'Tu trabajo', accion: () => abrirSeccion(i[0]) }))
+    const L = items.filter((i) => i[0] !== 'perfil' && i[0] !== 'soporte').map((i, n) => [i, n]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map((x) => x[0]).map((i) => ({ k: K2[i[0]] || i[0], ico: i[1], t: i[2], d: i[3], grupo: G[i[0]] || 'Tu trabajo', accion: () => abrirSeccion(i[0]), ...candado(i[0]) }))
       .concat([{ k: 'tour', ico: '🧭', t: 'Ver el recorrido', grupo: 'Cuenta y ayuda', accion: () => P.tour(pasos(), true) }]);
     if (!el.querySelector('.cfx-aj-w')) el.innerHTML = '';
     window.CFX_MENU.montar(el, L, { perfil: { alGuardar: () => { yo = K.cuenta; } }, categorias: true, nombres: { negocio: K.t('Tu_negocio') } });  // G207 🗂️ categorías universales
@@ -1960,6 +1971,7 @@
 
   // Arranque
   try { await cargarBarberia(); } catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+  if (dueno()) cargarMods();  // G215
   ruta();
   P.tour(pasos());
   K.revisarActualizacion();

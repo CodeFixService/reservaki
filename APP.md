@@ -191,3 +191,7 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - 💡 Pendiente (G213): a veces al entrar directo a #caja no se pinta "🛍️ Vender producto" aunque tenga el módulo (🛒 Nueva venta igual ofrece los productos).
 - 🎨 Íconos (4.40 · núcleo 4.18 · bd y función sin cambio): emoji de la interfaz sin dibujo → se agrega en centromando/nucleo/iconos.js (catálogo P + asignar) y se sincroniza; nunca a mano en la app. Avatares y selectores de emojis quedan a color (contenido).
 - 🛟 G214 (4.39 · bd 3.58 · núcleo 4.17 · enviar 1.6): capturador universal de errores = shared/errores.js (núcleo, PRIMERO en el <head>). Llega APAGADO. Se prende por app en CM → Control → 🩺 Salud. Error que un catch esconde → CFX_ERRORES.falla(e, 'dónde'). Función nueva que solo lee → node SaaS/pruebas/lecturas.js. Detalle: SaaS/docs/CADENA-G214.md.
+
+## 🔒 G215 (4.41 · núcleo 4.19 · bd y función sin cambio) Apagados
+- ☰ Más: lo que el negocio no tiene encendido va junto a la pestaña "Apagados" (núcleo CFX_CATEGORIAS, x.apagado); al encenderlo vuelve solo a su categoría. equipo/equipo.js mas(): candado(s), solo para el dueño. MOD53 → tiene(); promo, estudio, compras recurrentes y arriendos → cfx_modulos (cargarMods al abrir). Estadísticas y Clientes que no vuelven salen '🔒 PRO'.
+- Opción nueva de un módulo → ponerle su candado igual. ✕ de la demo redonda (núcleo). Prueba: centromando/pruebas/g215b.js
