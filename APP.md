@@ -48,7 +48,7 @@ Reservas con abono para barberías: agenda, caja, clientes, link/QR para reserva
 planes, planes_info, profiles, barberias, bar_portafolio, bar_giftcards, bar_giftcard_usos, bar_membresias, bar_membresia_usos, bar_productos, user_invites, app_settings, textos, auditoria, app_secrets, push_subscriptions, avisos, licenses, requests, pagos, servicios, bloqueos, ofertas, reservas, calificaciones, lista_negra, lista_espera, caja, messages, blocks, reports, actualizaciones.
 
 ## Versiones
-SIEMPRE con `python3 SaaS/nucleo/versiones.py --subir barberia` · `shared/core.js` l.11 + `version.json` (version, bd, notas = SOLO categorías) + `db_version()` en instalar.sql (l.21). Ahora: ver `version.json` (al cierre de G212: 4.38 · bd 3.57 · enviar 1.5; spa-rubro ya está en main).
+SIEMPRE con `python3 SaaS/nucleo/versiones.py --subir barberia` · `shared/core.js` l.11 + `version.json` (version, bd, notas = SOLO categorías) + `db_version()` en instalar.sql (l.21). Ahora: ver `version.json` (al cierre de G217: 4.44 · bd 3.59 · enviar 1.6; spa-rubro ya está en main).
 Auto-actualizar compara con `bd` de version.json (antes con `version` → se reinstalaba cada 10 min; arreglado en 2.79).
 
 - G95 (3.22 · bd 3.01): la barbería parte FREE (sin dias_regalo) · probar_premium → núcleo cfx_pro_probar (barbería y cliente, 1 vez por correo) · mi_cuenta.prueba_pro → botón 🎁 en Mi plan (shared/perfil.js) · trial_used de antes → cfx_pruebas_usadas. Prueba: SaaS/pruebas/g95.js.
@@ -196,4 +196,5 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - ☰ Más: lo que el negocio no tiene encendido va junto a la pestaña "Apagados" (núcleo CFX_CATEGORIAS, x.apagado); al encenderlo vuelve solo a su categoría. equipo/equipo.js mas(): candado(s), solo para el dueño. MOD53 → tiene(); promo, estudio, compras recurrentes y arriendos → cfx_modulos (cargarMods al abrir). Estadísticas y Clientes que no vuelven salen '🔒 PRO'.
 - Opción nueva de un módulo → ponerle su candado igual. ✕ de la demo redonda (núcleo). Prueba: centromando/pruebas/g215b.js
 - 🪶 G213 (4.42 · bd 3.58 · núcleo 4.20 · bd y función sin cambio): los archivos del núcleo en `shared/` van REDUCIDOS: se editan solo en centromando/nucleo/ y se sincronizan. Todos los `<script src>` con defer + fetchpriority="high" (los pone sincronizar.py); lo que necesita todo cargado → CFX_LISTO(f). Detalle: SaaS/docs/CADENA-G213.md.
+- G217 🧹 (4.44 · bd 3.59 · núcleo 4.22 · función sin cambio) CFX_ERRORES.falla en los catch · el ingreso dice de quién es la cuenta · robots.txt deja revisar el sitio. Pruebas: SaaS/pruebas/g217p3.js y g217p5.js.
 - G216 🙈 (4.43 · bd 3.59 · núcleo 4.21 · función sin cambio) Módulos ocultos de fábrica: 📋 ficha y 📅 arriendos (no calzan aquí; no se borran). supabase/instalar.sql → cfx_modulos_ocultos_fabrica. Quien los tiene o usó los sigue viendo; se muestran en CM → 🧩 Módulos → 👁️. Prueba: SaaS/pruebas/g216p2.js.
