@@ -269,7 +269,10 @@
         texto: items.map((s) => s.nombre).join(' + ') + ' con ' + x.nombre });
       C.guardar('tokens', lista.slice(0, 20));
       const cup = h.q('[data-cupon]') && h.q('[data-cupon]').value.trim();  // G205 e 🏷️ cupón: rebaja el total (si no sirve, la hora queda igual)
-      if (cup) await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }).catch(() => {});
+      if (cup) {
+        try { await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }); }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); C.guardar('cuponNo', { token: r.token, cupon: cup, motivo: e.message }); }  // G225: /r/ le dice que no se aplicó y por qué
+      }
       location.href = '../r/?t=' + r.token + '&nueva=1';
     }).catch(async (e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); h.q('[data-err]').textContent = e.message; try { await cargarDatos(); pintarSlots(); } catch (err) { /* nada */ } });
   }

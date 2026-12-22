@@ -13,6 +13,9 @@
   try { await K.ajustes(); } catch (e) { /* usa lo guardado */ }
 
   let R = null, header = null, timer = null;
+  // G225 🏷️ El cupón que escribió al reservar no sirvió (lo deja b.js): se avisa en esta visita, una sola vez.
+  let cuponNo = C.leer('cuponNo', null);
+  if (cuponNo && cuponNo.token === token) C.guardar('cuponNo', null); else cuponNo = null;
 
   async function cargar() {
     // G98 ⚡ mientras espera el abono, pregunta también a Mercado Pago (solo si abrió el pago).
@@ -62,6 +65,7 @@
     const nivel = { esperando_abono: 2, en_revision: 3, agendada: 5, atendida: 5, no_vino: 5 }[R.estado] || 0;
     let html = '';
     if (params.get('nueva') && R.estado === 'esperando_abono') html += '<div class="banner marca"><div class="grow"><b>🎉 ¡Reservaste!</b><br><span class="chico">Guarda este link: aquí sigues tu hora.</span></div></div>';
+    if (cuponNo && !R.cupon) html += '<div class="banner alerta" data-cupon-no><div class="grow"><b>🏷️ El cupón ' + esc(String(cuponNo.cupon).toUpperCase()) + ' no se aplicó</b><br><span class="chico">' + esc(String(cuponNo.motivo || 'No se pudo revisar').replace(/\.$/, '')) + '. Tu hora quedó reservada igual, sin el descuento.</span></div></div>';
     html += '<div class="card centro"><div style="font-size:50px">' + (ICONO[R.estado] || '📅') + '</div><h2 style="justify-content:center;margin-top:0">' + esc(TITULO[R.estado] || 'Tu reserva') + '</h2>' +
       '<div>' + A.estadoPill(R.estado) + '</div>';
     if (R.estado === 'esperando_abono') html += '<div class="reloj-grande" data-reloj="' + R.expira_at + '">--:--</div><p class="muted chico" style="margin-top:0">' + esc(K.texto('reserva_pago')) + '</p>';
@@ -81,6 +85,7 @@
     html += '<div class="card"><div class="hora-card"><div class="fecha"><small>' + C.DIAS[C.dow(f) - 1] + '</small><b>' + (+f.slice(8)) + '</b><i>' + C.horaDe(R.inicio) + '</i></div>' +
       '<div class="grow"><b>' + C.fechaLarga(f) + ', ' + C.horaDe(R.inicio) + '</b><div class="muted">' + esc(serv) + ' con ' + esc(R.barbero.nombre) + '</div></div></div>' +
       '<div class="det-fila"><span>👤 A nombre de</span><b>' + esc(R.nombre || '') + '</b></div>' +
+      (R.cupon ? '<div class="det-fila" data-cupon-ok><span>🏷️ Cupón ' + esc(R.cupon) + '</span><b>−' + C.plata(R.descuento) + '</b></div>' : '') +
       '<div class="det-fila"><span>💵 Total</span><b>' + C.plata(R.total) + '</b></div>' +
       (R.abono ? '<div class="det-fila"><span>💳 Abono</span><b>' + C.plata(R.abono) + '</b></div><div class="det-fila"><span>Pagas en ' + K.t('el_negocio') + '</span><b>' + C.plata(Math.max(0, R.total - R.abono)) + '</b></div>' : '') +
       (b.direccion ? '<div class="det-fila"><span>📍 Dirección</span><b>' + esc(b.direccion) + '</b></div>' : '') + '</div>';

@@ -993,6 +993,11 @@ begin
   end loop;
 end $$;
 
+-- G225: la función "enviar" con "Verify JWT" prendido pide la clave anon (es la pública, la misma de shared/config.js); sin ella da 401.
+create or replace function public.enviar_cabeceras() returns jsonb language sql immutable set search_path = '' as $f$
+  select '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd4bGFieHV0dG54dnprdWNja2VmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE3NzA4MTYsImV4cCI6MjEwNzM0NjgxNn0.u4fRLUSkYwIN9dWz5CSupyWZy83NX9NtLZio9mFfO74"}'::jsonb $f$;
+revoke all on function public.enviar_cabeceras() from public, anon, authenticated;
+
 -- Despierta al enviador de push al tiro (si pg_net está disponible). Si no, lo hace el cron cada minuto.
 create or replace function public.despertar_enviador() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -1002,7 +1007,7 @@ begin
   if url is not null and coalesce(current_setting('barberia.desperto', true), '') = '' then
     perform set_config('barberia.desperto', '1', true);
     begin
-      execute 'select net.http_post(url := $1, headers := ''{"Content-Type":"application/json"}''::jsonb, body := ''{}''::jsonb)' using url;
+      execute 'select net.http_post(url := $1, headers := $2, body := ''{}''::jsonb)' using url, public.enviar_cabeceras();
     exception when others then null;
     end;
   end if;
@@ -2439,7 +2444,7 @@ begin
   select * into c from public.profiles where id = r.cliente_id;
   return jsonb_build_object(
     'token', r.token, 'estado', case when r.estado = 'confirmada' then 'agendada' when r.estado = 'por_aprobar' then 'en_revision' else r.estado end,
-    'inicio', r.inicio, 'fin', r.fin, 'servicios', r.servicios, 'total', r.total, 'abono', r.abono, 'pagado_con', r.pagado_con,
+    'inicio', r.inicio, 'fin', r.fin, 'servicios', r.servicios, 'total', r.total, 'cupon', r.cupon, 'descuento', r.descuento, 'abono', r.abono, 'pagado_con', r.pagado_con,
     'expira_at', r.expira_at, 'comprobante_at', r.comprobante_at, 'motivo', r.motivo, 'abono_destino', r.abono_destino,
     'devolucion', r.devolucion, 'sin_verificar', r.sin_verificar, 'saldo_hasta', r.saldo_hasta, 'reagendada', r.reagendada, 'created_at', r.created_at,
     'nombre', coalesce(c.nombre, r.cliente_nombre), 'con_cuenta', r.cliente_id is not null,
@@ -4750,7 +4755,7 @@ begin
     perform cron.schedule('barberia-tick', '* * * * *', 'select public.tick()');
     perform cron.schedule('barberia-push', '* * * * *',
       $q$select net.http_post(url := (select value from public.app_settings where key = 'url_enviar'),
-                               headers := '{"Content-Type": "application/json"}'::jsonb, body := '{}'::jsonb)$q$);
+                               headers := public.enviar_cabeceras(), body := '{}'::jsonb)$q$);
   end if;
 end $$;
 
