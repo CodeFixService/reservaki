@@ -1,6 +1,6 @@
 {
-  "version": "4.42",
-  "bd": "3.58",
+  "version": "4.43",
+  "bd": "3.59",
   "funcion": "1.6",
-  "notas": "⚙️ Funcionamiento: la app abre más rápido · ✏️ Mejoras: módulos apagados en su propia pestaña."
+  "notas": "✏️ Mejoras: solo ves los módulos que calzan con tu negocio."
 }
