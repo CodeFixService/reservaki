@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#b07d2b">
 <meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Reservaki, de CodeFix (Chile): reservas y agenda para barberías y spas. Ingresa con tu cuenta de Reservaki.">
 <title>Reservaki · Reserva tu hora</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/reserva.svg" type="image/svg+xml">
@@ -51,7 +52,7 @@
     <form id="fEntrar" autocomplete="on">
       <label for="email">Correo</label>
       <input id="email" type="email" autocomplete="username" inputmode="email" required placeholder="tu@correo.cl">
-      <label for="clave">Clave</label>
+      <label for="clave">Clave de <span data-app>Reservaki</span></label>
       <input id="clave" type="password" autocomplete="current-password" required placeholder="••••••"><!-- el ojito lo pone el núcleo (carga.js) -->
       <p class="err" id="eEntrar"></p>
       <button class="full grande" id="bEntrar">Entrar</button>
@@ -59,6 +60,7 @@
     <a class="olvido" id="bOlvido" href="#" target="_blank" rel="noopener">🔑 ¿Olvidaste tu clave?</a>
     <p class="muted chico centro" style="margin-top:16px" id="lgSinCuenta">¿No tienes cuenta? Abre el link o QR de <span data-t="tu_negocio">tu barbería</span> para reservar sin cuenta o crearla.</p>
     <p class="muted chico centro" style="margin-top:6px">¿Tienes <span data-t="un_negocio">una barbería</span>? <a href="registro/" id="lgRegistro">✅ Crea su app gratis</a></p>
+    <p class="muted chico centro" style="margin:12px 0 0" id="lgQuien"><span data-app>Reservaki</span> es un servicio de <b>CodeFix</b> (Chile). Usa la clave de tu cuenta de aquí, no la de tu correo.<br><a href="legal.html">Términos y privacidad</a></p>
   </div>
 </main>
 <script defer fetchpriority="high" src="shared/config.js"></script>
@@ -106,6 +108,8 @@
   // 🌿 Sin pestañas: con tienda conocida manda su rubro. Si no, el correo decide: si ya entró en ESTE celular (barb:correos =
   // { correo: rubro }, lo guarda cuenta.js al entrar) toma su marca e ícono; uno nuevo ve la marca Reservaki (el ícono es el mismo para todos).
   // No se pregunta al servidor: así nadie puede averiguar qué correos están registrados. ?rubro=spa|barberia lo fuerza.
+  // G217: qué cuenta se pide aquí (en el dominio propio de una tienda, con su nombre).
+  document.querySelectorAll('#cEntrar [data-app]').forEach((x) => { x.textContent = (deDominio && deDominio.nombre) || 'Reservaki'; });
   const forzado = params.get('rubro');
   const orig = { sub: $('lgSub').innerHTML, sin: $('lgSinCuenta').innerHTML, reg: $('lgRegistro').parentNode.innerHTML };
   const deCorreo = (v) => (C.leer('correos', {}) || {})[String(v || '').trim().toLowerCase()] || null;
