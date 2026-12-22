@@ -147,7 +147,7 @@
       const r = await fn();
       if (okMsg) toast(okMsg);
       return r;
-    } catch (e) {
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'core');
       toast((e && e.cola ? '' : '⚠️ ') + errorTxt(e), 4200);  // G199: guardado sin internet ⏳ = aviso, no error
       if (e && e.cola && btn) { const s = btn.closest('.sheet'); if (s && s.cerrar) s.cerrar(); }  // quedó en la bandeja: no se toca 2 veces
       throw e;
@@ -197,7 +197,7 @@
       i.type = 'file'; i.accept = 'image/*';
       if (camara) i.capture = 'environment';
       const nube = tipo === 'vitrina' || tipo === 'portada'; // G122 🖼️ fotos que se muestran → Storage (si no se puede, quedan en base64)
-      i.onchange = async () => { if (!i.files[0]) return ok(null); try { const d = await imagen(i.files[0], maxLado, calidad, maxLargo); ok(nube && global.CFX_NUBE ? await global.CFX_NUBE.subir(d) : d); } catch (e) { toast(errorTxt(e)); ok(null); } };
+      i.onchange = async () => { if (!i.files[0]) return ok(null); try { const d = await imagen(i.files[0], maxLado, calidad, maxLargo); ok(nube && global.CFX_NUBE ? await global.CFX_NUBE.subir(d) : d); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'core'); toast(errorTxt(e)); ok(null); } };
       i.click();
     });
   }

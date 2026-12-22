@@ -116,7 +116,7 @@
     let d, P2 = { revision: [], devoluciones: [] };
     try {
       [d, P2] = await Promise.all([cargarDatos(C.sumarDias(f, -1), C.sumarDias(f, 30), true), K.rpc('mis_pendientes')]);
-    } catch (e) { el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     const mias = (r) => dueno() || r.barbero_id === yo.id;
     const deHoy = d.reservas.filter((r) => r.detalle && mias(r) && C.fechaDe(r.inicio) === f && r.estado !== 'anulada').sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const esperando = d.reservas.filter((r) => r.detalle && mias(r) && r.estado === 'esperando_abono');
@@ -244,7 +244,7 @@
       alTocar: () => { mostrar('mas'); abrirSeccion('links'); } });
     if ($('chkAgenda')) $('chkAgenda').onchange = async (e) => {
       try { await K.rpc('set_agenda_abierta', { p_abierta: e.target.checked }); yo.agenda_abierta = e.target.checked; await cargarBarberia(); C.toast(e.target.checked ? '🟢 Agenda abierta' : '🔴 Agenda llena: no te pueden reservar'); }
-      catch (err) { C.toast('⚠️ ' + err.message); e.target.checked = !e.target.checked; }
+      catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'equipo'); C.toast('⚠️ ' + err.message); e.target.checked = !e.target.checked; }
     };
     $('bHoraHoy').onclick = () => nuevaHora(yo.id, f, null);
     if ($('bCopiarLink')) $('bCopiarLink').onclick = () => C.copiar(linkClientes());
@@ -263,7 +263,7 @@
     try {
       await K.rpc('rechazar_hora', { p_reserva: id, p_motivo: motivo }); K.despertarEnvios(); rango = ''; C.toast(revision ? 'Comprobante rechazado: la hora quedó libre' : 'Hora anulada'); despues && despues();
       if (info && info.invitado) avisarInvitado(Object.assign({}, info, { motivo }), revision ? 'rechazada' : 'anulada');
-    } catch (e) { C.toast('⚠️ ' + e.message, 4000); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 4000); }
   }
 
   const linkClientes = () => C.raiz() + '?b=' + bar().codigo;
@@ -374,7 +374,7 @@
     else { desde = fechaSel.slice(0, 4) + '-01-01'; hasta = fechaSel.slice(0, 4) + '-12-31'; }
     const zona = $('calZona');
     zona.innerHTML = '<p class="muted centro">Cargando…</p>';
-    try { await cargarDatos(desde, hasta, forzar || true); } catch (e) { zona.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { await cargarDatos(desde, hasta, forzar || true); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); zona.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!zona.isConnected || !$('cTit')) return; // otra vista reemplazó la agenda mientras cargaba
     const lista = quien === '*' ? ids : [quien];
     if (vista === 'dia') {
@@ -483,7 +483,7 @@
         if (a === 'aten') atendida(r, fin);
         if (a === 'calificar') { h.cerrar(); calificarCliente(r); }
         if (a === 'mover') moverHora(r, fin);
-      } catch (e) { C.toast('⚠️ ' + e.message, 4000); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 4000); }
     });
   }
 
@@ -543,7 +543,7 @@
       const h = C.hoja('<h2>🧾 Comprobante</h2><img src="' + img + '" alt="Comprobante" class="comp-img">' +
         '<div class="btns"><a class="btn gris" download="comprobante.jpg" href="' + img + '">⬇️ Descargar</a></div>');
       h.q('.panel').style.maxWidth = '720px';
-    } catch (e) { C.toast('⚠️ ' + e.message); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message); }
   }
 
   // Hora creada por la barbería (cliente que escribió, llamó o llegó).
@@ -627,7 +627,7 @@
   }
   async function borrarBloqueo(id) {
     if (!await C.confirmar('¿Quitar este bloqueo? Se podrá reservar de nuevo en ese horario.', { si: 'Quitar' })) return;
-    try { await K.rpc('borrar_bloqueo', { p_id: id }); rango = ''; refrescarVista(); C.toast('Bloqueo quitado'); } catch (e) { C.toast('⚠️ ' + e.message); }
+    try { await K.rpc('borrar_bloqueo', { p_id: id }); rango = ''; refrescarVista(); C.toast('Bloqueo quitado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message); }
   }
 
   /* ---------- Caja (en Más). El barbero ve sus cortes, sin montos. ---------- */
@@ -664,7 +664,7 @@
     const [d1, d2] = rangos[cajaRango];
     let l = [];
     try { l = await K.rpc('ver_caja', { p_desde: d1, p_hasta: d2, p_barbero: cajaQuien === '*' ? null : cajaQuien }); }
-    catch (e) { if ($('cajaZona')) $('cajaZona').innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('cajaZona')) $('cajaZona').innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     if (!$('cajaZona')) return; // se cambió de sección mientras cargaba
     const sum = (fn) => l.reduce((t, k) => t + fn(k), 0);
     let z;
@@ -748,7 +748,7 @@
             pend.shift();
           }
           if (plata && propina > 0) await K.rpc('anotar_corte', { p: { id: '', servicio: '🙌 Propina', servicio_id: '', medio: v.medio, monto: 0, propina, cliente_id: cli ? cli.id : '', cliente_nombre: v.cliente, nota, barbero_id: barId } });
-        } catch (e) {
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo');
           // Lo que alcanzó a quedar anotado sale de la venta: así no se cobra dos veces.
           if (algo) { V.vaciar(); pend.filter((it) => it.cant > 0).forEach((it) => V.agregar({ id: it.id, t: it.nombre, precio: it.precio, stock: it.item && it.item.stock, otro: it.otro }, it.cant)); }
           throw new Error((e.message || e) + (algo ? ' · Lo demás ya quedó anotado en la caja.' : ''));
@@ -796,7 +796,7 @@
         try { const x = await CFX_BOLETA.emitir(K.rpc, 'bar_caja_boleta', { p_id: k.id }, { monto: C.plata(k.monto + (k.propina || 0)) });
           if (x && x.ok) { h.q('[data-bolsii]').textContent = '🧾 Boleta N° ' + x.folio; h.q('[data-bolv]').textContent = '✅ Boleta lista: va en el comprobante.'; C.toast('🧾 Boleta N° ' + x.folio); }
           else if (x) C.toast('⚠️ ' + x.error); }
-        catch (e) { C.toast(e.message); }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast(e.message); }
         ev.currentTarget.disabled = false;
       };
     }
@@ -991,7 +991,7 @@
     const z = $('v-clientes');
     z.innerHTML = '<p class="muted centro">Cargando…</p>';
     let negra = [];
-    try { [, negra] = await Promise.all([cargarClientes(true), K.rpc('ver_lista_negra')]); } catch (e) { z.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
+    try { [, negra] = await Promise.all([cargarClientes(true), K.rpc('ver_lista_negra')]); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); z.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     const conCuenta = clientes.filter((c) => !c.invitado);
     const lim = K.limite('clientes', premium());
     const puedeCrear = dueno() || bar().barberos_crean_clientes !== false;
@@ -1019,7 +1019,7 @@
     z.querySelectorAll('[data-i]').forEach((li) => li.onclick = () => fichaCliente(clientes[+li.dataset.i]));
     z.querySelectorAll('[data-quitar]').forEach((b) => b.onclick = async () => {
       if (!await C.confirmar('Sacar a este cliente de la lista negra. Si lo vuelves a calificar mal, vuelve a entrar.', { si: 'Sacar' })) return;
-      try { await K.rpc('quitar_lista_negra', { p_id: b.dataset.quitar }); C.toast('Sacado de la lista negra'); pintarClientes(); } catch (e) { C.toast('⚠️ ' + e.message); }
+      try { await K.rpc('quitar_lista_negra', { p_id: b.dataset.quitar }); C.toast('Sacado de la lista negra'); pintarClientes(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message); }
     });
     if ($('bNuevoCli')) $('bNuevoCli').onclick = () => {
       if (conCuenta.length >= lim) return premium() ? C.toast('Llegaste al máximo de clientes con cuenta') : P.upsell('Hasta ' + K.limite('clientes', true) + ' clientes');
@@ -1044,7 +1044,7 @@
       clientes = null;
       await cargarBarberia();
       despues && despues();
-    }).catch((e) => { h.q('[data-err]').textContent = e.message; });
+    }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); h.q('[data-err]').textContent = e.message; });
   }
 
   function enviarAcceso(d) {
@@ -1101,7 +1101,7 @@
       await K.restablecerClave(p.id, clave);
       hoja && hoja.cerrar();
       enviarAcceso({ nombre: p.nombre, email: p.email, telefono: p.telefono, clave, codigo: bar().codigo, barberia: bar().nombre, nuevo: false });
-    } catch (e) { C.toast('⚠️ ' + e.message, 4500); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 4500); }
   }
 
   /* ----- Equipo ----- */
@@ -1121,7 +1121,7 @@
       '<p class="muted chico">Cada ' + K.t('barbero') + ' entra con su cuenta y ve solo el detalle de sus horas; las de los demás le aparecen como "Ocupado". Tú ves todo.</p>';
     $('chkCrean').onchange = async (e) => {
       try { yo = await K.rpc('guardar_barberia', { p: { barberos_crean_clientes: e.target.checked } }); C.toast('✅ Guardado'); }
-      catch (err) { C.toast('⚠️ ' + err.message); e.target.checked = !e.target.checked; }
+      catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'equipo'); C.toast('⚠️ ' + err.message); e.target.checked = !e.target.checked; }
     };
     $('bNuevoBar').onclick = () => {
       if (B.barberos.length >= lim) return premium() ? C.toast('Llegaste al máximo de ' + K.t('barberos')) : P.upsell('Hasta ' + K.limite('barberos', true) + ' ' + K.t('barberos'));
@@ -1173,7 +1173,7 @@
       'Si solo quieres que no aparezca para reservar, desmarca "Activo".' : 'Se borra la cuenta de ' + p.nombre + '. Sus horas por venir se anulan y su historial queda con su nombre, sin cuenta.';
     if (!await C.confirmar(txt + '\nNo se puede deshacer.', { titulo: '🗑️ Eliminar ' + (rol === 'barber' ? 'barbero' : 'cliente'), si: 'Eliminar', peligro: true })) return;
     try { await K.rpc('eliminar_cuenta', { p_user: p.id, p_confirmar: null }); C.toast('🗑️ ' + p.nombre + ' eliminado'); clientes = null; despues && despues(); }
-    catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 5000); }
   }
 
   // Editor de horario semanal (lunes a domingo): Abierto / Cerrado, horas y colación.
@@ -1265,7 +1265,7 @@
             const p = s ? { id: s.id, nombre: s.nombre, precio: s.precio, duracion: s.duracion, categoria: s.categoria, descripcion: s.descripcion, visible: s.visible, barberos: s.barberos || [] }
               : { nombre: f.nombre, visible: true, barberos: [] };
             ['precio', 'duracion', 'categoria', 'descripcion', 'visible'].forEach((k) => { if (f[k] != null) p[k] = f[k]; });
-            try { await K.rpc('guardar_servicio', { p }); if (s) actualizados++; else creados++; } catch (e) { errores.push({ fila: f._fila, msg: e.message }); }
+            try { await K.rpc('guardar_servicio', { p }); if (s) actualizados++; else creados++; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); errores.push({ fila: f._fila, msg: e.message }); }
           }
           await cargarBarberia();
           return { creados, actualizados, errores };
@@ -1287,7 +1287,7 @@
       try {
         await K.rpc('guardar_servicio', { p: Object.assign({}, c, { orden: i - 1, foto: undefined, barberos: c.barberos || [] }) });
         await K.rpc('guardar_servicio', { p: Object.assign({}, a, { orden: i, foto: undefined, barberos: a.barberos || [] }) });
-      } catch (e) { C.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message); }
       B.servicios.forEach((s, j) => { if (j !== i && j !== i - 1) K.rpc('guardar_servicio', { p: Object.assign({}, s, { orden: j, foto: undefined, barberos: s.barberos || [] }) }).catch(() => {}); });
       secServicios();
     });
@@ -1384,7 +1384,7 @@
     z.innerHTML = '<div class="seg" style="margin-bottom:12px"><button data-r="mes">Este mes</button><button data-r="mesant">Mes pasado</button><button data-r="d30">30 días</button><button data-r="anio">Año</button></div><div id="estZona"><p class="muted">Cargando…</p></div>';
     z.querySelectorAll('[data-r]').forEach((b) => { b.classList.toggle('on', b.dataset.r === estRango); b.onclick = () => { estRango = b.dataset.r; secEstadisticas(); }; });
     let e;
-    try { e = await K.rpc('estadisticas', { p_desde: R[estRango][0], p_hasta: R[estRango][1] }); } catch (err) { if ($('estZona')) $('estZona').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; return; }
+    try { e = await K.rpc('estadisticas', { p_desde: R[estRango][0], p_hasta: R[estRango][1] }); } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'equipo'); if ($('estZona')) $('estZona').innerHTML = '<p class="err">' + esc(err.message) + '</p>'; return; }
     if (!$('estZona')) return;
     const tot = (k) => e.por_barbero.reduce((t, b) => t + (+b[k] || 0), 0);
     const barras = (obj, etq) => {
@@ -1476,7 +1476,7 @@
       secPortafolio();
     };
     let l = [];
-    try { l = await K.rpc('portafolio_lista'); } catch (e) { if ($('pfZona')) $('pfZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('portafolio_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('pfZona')) $('pfZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('pfZona')) return;
     $('pfZona').innerHTML = l.length ? '<div class="pf-grid">' + l.map((f) => '<figure><img src="' + esc(f.foto) + '" alt="' + esc(f.titulo || 'Corte') + '" loading="lazy">' +
       (f.titulo ? '<figcaption>' + esc(f.titulo) + '</figcaption>' : '') + (dueno() || f.mia ? '<button class="icono" data-del="' + f.id + '" aria-label="Borrar">🗑️</button>' : '') + '</figure>').join('') + '</div>'
@@ -1519,7 +1519,7 @@
     });
     if ($('bPrNuevo')) $('bPrNuevo').onclick = () => editarProducto(null);
     let l = [];
-    try { l = await K.rpc('productos_lista'); } catch (e) { if ($('prZona')) $('prZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('productos_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('prZona')) $('prZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('prZona')) return;
     const stockP = (x) => (x.stock <= 0 ? 'agotado' : x.stock <= 2 ? 'bajo' : 'ok');
     $('prZona').innerHTML = l.length ? '<div id="fxProd"></div><ul class="list" id="lProd">' + l.map((x) => '<li data-p="' + x.id + '"' + fxA({ stock: stockP(x), vis: x.activo ? 'si' : 'no', nombre: x.nombre, precio: x.precio || 0, barato: x.precio || 0 }) + (x.activo ? '' : ' style="opacity:.55"') + '><div class="grow"><b>' + esc(x.nombre) + '</b><div class="sub muted">' +
@@ -1560,7 +1560,7 @@
   }
   async function elegirProducto() {
     let l = [];
-    try { l = (await K.rpc('productos_lista')).filter((x) => x.activo && x.stock > 0); } catch (e) { C.toast('⚠️ ' + e.message); return; }
+    try { l = (await K.rpc('productos_lista')).filter((x) => x.activo && x.stock > 0); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message); return; }
     if (!l.length) { C.toast(dueno() ? 'Agrega productos con stock en Más → Productos y stock' : 'No hay productos con stock'); return; }
     const h = C.hoja('<h2>🛍️ ¿Qué producto?</h2><ul class="list">' + l.map((x) => '<li><div class="grow"><b>' + esc(x.nombre) + '</b><div class="sub muted">Quedan ' + x.stock +
       (x.precio != null ? ' · ' + C.plata(x.precio) : '') + '</div></div><button class="small" data-v="' + x.id + '">Elegir</button></li>').join('') + '</ul>');
@@ -1612,7 +1612,7 @@
   }
   async function listaGc() {
     let l = [];
-    try { l = await K.rpc('giftcard_lista'); } catch (e) { if ($('gcLista')) $('gcLista').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('giftcard_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('gcLista')) $('gcLista').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('gcLista')) return;
     $('gcLista').innerHTML = l.length ? '<div class="card"><h2>🧾 Vendidas</h2><div id="fxGc"></div><ul class="list" id="lGc">' + l.map((g) => '<li data-gc="' + g.id + '"' +
       fxA({ est: g.anulada ? 'anulada' : g.vigente ? 'vigente' : g.saldo > 0 ? 'vencida' : 'usada', fecha: g.created_at, nombre: g.para || g.codigo, monto: g.saldo, buscar: [g.codigo, g.para, g.de].filter(Boolean).join(' ') }) +
@@ -1632,7 +1632,7 @@
       '<div id="mbZona"><p class="muted">Cargando…</p></div>' + (dueno() ? '<div class="btns"><button class="grande full" id="bMbNueva">+ Nueva membresía</button></div>' : '');
     if ($('bMbNueva')) $('bMbNueva').onclick = () => editarMembresia(null);
     let l = [];
-    try { l = await K.rpc('membresia_lista'); } catch (e) { if ($('mbZona')) $('mbZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('membresia_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('mbZona')) $('mbZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('mbZona')) return;
     $('mbZona').innerHTML = l.length ? '<ul class="list">' + l.map((m) => '<li' + (m.vigente ? '' : ' style="opacity:.65"') + '><div class="grow"><b>' + esc(m.nombre) + '</b><div class="sub muted">' +
       (m.vigente ? 'Quedan <b>' + m.quedan + '</b> de ' + m.cortes + (K.rubro === 'spa' ? ' sesiones' : '') + ' este mes · hasta ' + P.fechaCorta(m.hasta) : '<span style="color:var(--bad)">' + (m.activa ? 'Vencida: cobra el mes' : 'Pausada') + '</span>') + autoTxt(m) + '</div></div>' +
@@ -1701,7 +1701,7 @@
       $('lBloq').innerHTML = d.bloqueos.length ? '<ul class="list">' + d.bloqueos.map((k) => '<li><div class="grow"><b>' + esc(k.motivo || 'Bloqueado') + '</b><div class="sub">' + C.cuando(k.desde) + ' → ' + C.cuando(k.hasta) +
         ' · ' + esc(k.barbero_id ? (barbero(k.barbero_id) || {}).nombre || '' : K.t('todo_negocio')) + '</div></div><button class="small danger" data-del="' + k.id + '">Quitar</button></li>').join('') + '</ul>' : '<p class="muted">No hay fechas bloqueadas.</p>';
       $('lBloq').querySelectorAll('[data-del]').forEach((x) => x.onclick = async () => { await borrarBloqueo(x.dataset.del); secHorario(); });
-    } catch (e) { if ($('lBloq')) $('lBloq').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('lBloq')) $('lBloq').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
 
   /* ----- Mis tiempos (cada barbero los suyos): cuánto le dura cada servicio, su descanso y cada cuánto parten sus horas ----- */
@@ -1860,7 +1860,7 @@
     const z = seccion('⭐ Calificaciones');
     z.innerHTML = '<p class="muted">Cargando…</p>';
     let d;
-    try { d = await K.rpc('mis_calificaciones'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { d = await K.rpc('mis_calificaciones'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     const n = d.nota || {};
     z.innerHTML = '<div class="card centro"><div style="font-size:44px;font-weight:800">' + (n.total ? n.promedio + ' <span style="color:var(--oro)">★</span>' : '—') + '</div>' +
       '<p class="muted" style="margin:0">' + (n.total ? 'Promedio de ' + n.total + ' calificación(es). Todos tus clientes ven este promedio.' : 'Aún no te califican. Los clientes califican después de ser atendidos.') + '</p></div>' +
@@ -1883,7 +1883,7 @@
     z.innerHTML = '<div class="seg" style="margin-bottom:12px"><button data-r="actual">Este mes</button><button data-r="pasado">Mes pasado</button></div><div id="resZona"><p class="muted">Cargando…</p></div>';
     z.querySelectorAll('[data-r]').forEach((b) => { b.classList.toggle('on', b.dataset.r === resMes); b.onclick = () => { resMes = b.dataset.r; secResumen(); }; });
     let x;
-    try { x = await K.rpc('resumen_mes', { p_mes: mes }); } catch (e) { if ($('resZona')) $('resZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { x = await K.rpc('resumen_mes', { p_mes: mes }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('resZona')) $('resZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('resZona')) return;
     const bl = x.bloqueado;
     const plata = (v) => bl ? '<span class="borroso">$123.456</span>' : C.plata(v);
@@ -1905,7 +1905,7 @@
     const z = seccion('👋 Clientes que no vuelven');
     z.innerHTML = '<p class="muted">Cargando…</p>';
     let x;
-    try { x = await K.rpc('no_vuelven'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { x = await K.rpc('no_vuelven'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     const b = bar();
     const base = b.mensaje_volver || '¡Te echamos de menos en ' + b.nombre + '! ' + K.t('emoji') + ' Esta semana tienes 10% de descuento en ' + K.t('tu_corte') + '. Reserva aquí: ' + linkClientes();
     const msg = (c) => 'Hola ' + primerNombre(c.nombre) + ' 👋 ' + base;
@@ -1940,7 +1940,7 @@
       if (!zz.querySelector('#lRef')) return;
       zz.querySelector('#lRef').innerHTML = '<div class="card"><h2>📋 Tus invitadas</h2>' + (r.lista.length ? '<ul class="list">' + r.lista.map((x) => '<li><span class="grow"><b>' + esc(x.nombre) + '</b><div class="sub">se registró ' + P.fechaCorta(x.created_at) + '</div></span>' +
         (x.pagado ? '<span class="pill ok">🎁 ganaste</span>' : '<span class="pill">esperando su pago</span>') + '</li>').join('') + '</ul>' : '<p class="muted" style="margin:0">Aún no se registra nadie con tu link.</p>') + '</div>';
-    } catch (e) { /* nada */ }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); /* nada */ }
   }
 
   /* ----- Enlace y QR para clientes ----- */
@@ -1970,7 +1970,7 @@
   ];
 
   // Arranque
-  try { await cargarBarberia(); } catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+  try { await cargarBarberia(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 5000); }
   if (dueno()) cargarMods();  // G215
   ruta();
   P.tour(pasos());

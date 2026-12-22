@@ -269,7 +269,7 @@
   async function agendar() {
     const el = $('v-agendar');
     el.innerHTML = '<p class="muted centro">Cargando calendario…</p>';
-    try { await cargarDatos(true); } catch (e) { el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
+    try { await cargarDatos(true); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     if (!barberoSel || !barbero(barberoSel) || !barbero(barberoSel).reservable) {
       const fav = yo.favorito && barbero(yo.favorito) && barbero(yo.favorito).reservable ? yo.favorito : null;
       barberoSel = fav || (reservables().length > 1 ? '*' : (reservables()[0] || {}).id || null);
@@ -439,7 +439,7 @@
       const cup = h.q('[data-cupon]') && h.q('[data-cupon]').value.trim();  // G205 e 🏷️ cupón: rebaja el total de la hora ya creada
       if (cup && r.token) {
         try { const c = await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }); r.total = c.total; C.toast('🏷️ Cupón aplicado: −' + c.pct + '%'); }
-        catch (e) { C.toast('🏷️ ' + e.message); }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); C.toast('🏷️ ' + e.message); }
       }
       h.cerrar();
       carro.clear();
@@ -540,7 +540,7 @@
       await Promise.all([cargarHoras(), K.refrescar().then((a) => { if (a) yo = a; })]);
       datosRango = '';
       VISTAS[vistaActual]();
-    } catch (e) { C.toast('⚠️ ' + e.message, 4000); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); C.toast('⚠️ ' + e.message, 4000); }
   }
 
   // Reagendar con el mismo barbero (con X horas de anticipación, según las reglas).
@@ -549,7 +549,7 @@
     const x = barbero(hr.barbero_id) || { horario: null };
     let f = C.fechaDe(hr.inicio);
     const h = C.hoja('<h2>🔁 Reagendar</h2><p class="muted" style="margin-top:-6px">Con ' + esc(hr.barbero) + ' · ' + dur + ' min. Elige el nuevo día y hora.</p><div class="dias" data-tira></div><div data-slots></div>');
-    try { await cargarDatos(true); } catch (e) { h.q('[data-slots]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { await cargarDatos(true); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); h.q('[data-slots]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     const pintarH = () => {
       A.tiraDias(h.q('[data-tira]'), { cuantos: diasMax() + 1, sel: f, info: (d) => A.llenado([hr.barbero_id], d, datos, horarios()), alElegir: (d) => { f = d; pintarH(); } });
       const s = A.horas({ f, barbero: hr.barbero_id, dur, datos, horario: x.horario, paso: x.paso });
@@ -562,7 +562,7 @@
           await K.rpc('reagendar_mia', { p_reserva: hr.id, p_inicio: y.t.toISOString() });
           h.cerrar(); K.despertarEnvios(); C.toast('🔁 ¡Listo! Tu hora cambió');
           await cargarHoras(); datosRango = ''; VISTAS[vistaActual]();
-        } catch (e) { C.toast('⚠️ ' + e.message, 4500); }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); C.toast('⚠️ ' + e.message, 4500); }
       });
     };
     pintarH();
@@ -619,7 +619,7 @@
       const sel = $('selFav');
       if (!sel) return;
       if (!K.clienteTiene('favorito')) { sel.disabled = true; P.bloquear($('favWrap'), K.t('Barbero') + ' favorito'); return; }
-      sel.onchange = () => K.rpc('guardar_perfil', { p: { favorito: sel.value } }).then(() => { yo.favorito = sel.value || null; C.toast('❤️ Guardado'); }).catch((e) => C.toast('⚠️ ' + e.message));
+      sel.onchange = () => K.rpc('guardar_perfil', { p: { favorito: sel.value } }).then(() => { yo.favorito = sel.value || null; C.toast('❤️ Guardado'); }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); return C.toast('⚠️ ' + e.message); });
     }, 50);
   }
 
@@ -630,7 +630,7 @@
   ];
 
   // Arranque
-  try { await Promise.all([cargarBarberia(), cargarHoras()]); } catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+  try { await Promise.all([cargarBarberia(), cargarHoras()]); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); C.toast('⚠️ ' + e.message, 5000); }
   ruta();
   P.tour(PASOS());
   K.revisarActualizacion();

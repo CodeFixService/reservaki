@@ -106,7 +106,7 @@
       if (!global.CodeFixVoz || !global.CodeFixVoz.escuchar) { est.textContent = 'Este navegador no permite dictar: escríbelo y toca Enter.'; inp.focus(); return; }
       est.textContent = '🎤 Te escucho…';
       global.CodeFixVoz.escuchar({ parcial: (x) => { inp.value = x; } }).then((x) => { inp.value = x || inp.value; usar(); })
-        .catch((e) => { est.textContent = e.message + ' También puedes escribirlo.'; });
+        .catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'dictado'); est.textContent = e.message + ' También puedes escribirlo.'; });
     };
     return caja;
   }

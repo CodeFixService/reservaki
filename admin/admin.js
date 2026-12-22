@@ -75,7 +75,7 @@
     let s, rep, uso, web = '';
     try {
       [s, rep, barberias, uso] = await Promise.all([K.rpc('admin_resumen'), K.rpc('admin_reportes'), K.rpc('admin_barberias'), K.rpc('admin_uso')]);
-    } catch (e) { el.innerHTML = '<div class="card err">' + esc(e.message) + '<br><span class="muted">La base de datos se actualiza sola en máximo 10 minutos.</span></div>'; return; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); el.innerHTML = '<div class="card err">' + esc(e.message) + '<br><span class="muted">La base de datos se actualiza sola en máximo 10 minutos.</span></div>'; return; }
     try { const v = await (await fetch(C.raiz() + 'version.json', { cache: 'no-store' })).json(); web = String(v.bd || v.version); } catch (e) { /* sin red */ }  // bd = versión de base que pide la app (no la de la app)
     let html = '';
     if (web && s.db_version && s.db_version !== web) html += '<div class="banner alerta"><div class="grow"><b>🗄️ La base de datos es la versión ' + esc(s.db_version) + ' y la app pide la ' + esc(web) + '</b><br>' +
@@ -144,7 +144,7 @@
     const t = await C.pedir('💬 Mensaje para ' + b.nombre, { largo: true, valor: texto, si: 'Enviar', max: 1000 });
     if (!t) return;
     // Va al chat de soporte de la barbería (🛟) y queda en Centro de Mando → Mensajes.
-    try { await K.rpc('cfx_chat_iniciar', { p_cuenta: b.owner_id, p_texto: t, p_nombre: (b.dueno ? b.dueno + ' · ' : '') + b.nombre, p_rol: 'negocio' }); K.despertarEnvios(); C.toast('💬 Enviado al soporte de ' + b.nombre); } catch (e) { C.toast('⚠️ ' + e.message); }
+    try { await K.rpc('cfx_chat_iniciar', { p_cuenta: b.owner_id, p_texto: t, p_nombre: (b.dueno ? b.dueno + ' · ' : '') + b.nombre, p_rol: 'negocio' }); K.despertarEnvios(); C.toast('💬 Enviado al soporte de ' + b.nombre); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message); }
   }
 
   /* ---------- Barberías (y clientes / barberos) ---------- */
@@ -168,7 +168,7 @@
     if (!us) $('bNuevaB').onclick = permiso('crear') ? nuevaBarberia : qrRegistro;
     const z = $('lB');
     if (modoLista === 'barberias') {
-      try { barberias = await K.rpc('admin_barberias'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+      try { barberias = await K.rpc('admin_barberias'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
       const lista = barberias;
       z.innerHTML = lista.length ? lista.map((b) => {
         const rec = recomendaciones(b);
@@ -194,7 +194,7 @@
         fecha: true, orden: [['', 'Más ventas'], ['reciente', 'Recientes'], ['antiguo', 'Antiguas'], ['az', 'A–Z'], ['reservas', 'Más reservas'], ['clientes', 'Más clientes']], vacio: 'Ninguna barbería coincide' });
     } else {
       let l = [];
-      try { l = await K.rpc('admin_usuarios', { p_rol: modoLista === 'clientes' ? 'client' : null, p_barberia: null }); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+      try { l = await K.rpc('admin_usuarios', { p_rol: modoLista === 'clientes' ? 'client' : null, p_barberia: null }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
       if (modoLista === 'equipo') l = l.filter((u) => u.rol !== 'client');
       const opBar = barberias.map((b) => [b.id, b.nombre]);
       z.innerHTML = '<div class="card"><ul class="list" id="lU">' + l.map((u) => '<li class="tap" data-u="' + u.id + '"' + fxA({ plan: u.premium ? 'premium' : 'free', rol: u.rol,
@@ -225,7 +225,7 @@
       h.cerrar();
       enviarAcceso(Object.assign(d, { codigo: r.codigo }));
       pintarBarberias();
-    }).catch((e) => { h.q('[data-err]').textContent = e.message; });
+    }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); h.q('[data-err]').textContent = e.message; });
   }
 
   function enviarAcceso(d) {
@@ -249,7 +249,7 @@
         h.q('[data-dias]').onclick = async () => {
           const n = await C.pedir('🎁 Regalar días de Premium', { texto: 'Se suman desde su fecha de término (o desde hoy). No cuenta como ingreso.', placeholder: 'Ej: 7', valor: '7' });
           if (!n) return;
-          try { await K.rpc('admin_dias', { p_user: u.id, p_dias: +n }); K.despertarEnvios(); h.cerrar(); alTerminar(); C.toast('🎁 ' + n + ' días regalados'); } catch (e) { C.toast('⚠️ ' + e.message); }
+          try { await K.rpc('admin_dias', { p_user: u.id, p_dias: +n }); K.despertarEnvios(); h.cerrar(); alTerminar(); C.toast('🎁 ' + n + ' días regalados'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message); }
         };
       }
     };
@@ -280,7 +280,7 @@
     if (h.q('[data-clave]')) h.q('[data-clave]').onclick = async () => {
       if (!await C.confirmar('Se le pondrá una clave genérica nueva al dueño.', { si: 'Restablecer' })) return;
       try { const clave = K.claveNueva(); await K.restablecerClave(b.owner_id, clave); h.cerrar(); enviarAcceso({ nombre: b.dueno, email: b.email, telefono: b.whatsapp, clave, codigo: b.codigo, barberia: b.nombre, nuevo: false }); }
-      catch (e) { C.toast('⚠️ ' + e.message, 4500); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message, 4500); }
     };
     h.q('[data-agenda]').onclick = () => { h.cerrar(); verAgenda(b); };
     try {
@@ -298,7 +298,7 @@
         '<h3>🔥 Más pedidos (90 días)</h3>' + (d.servicios.length ? d.servicios.map((s) => esc(s.nombre) + ' (' + s.veces + ')').join(' · ') : '<span class="muted">Sin datos.</span>') +
         '<h3>🕐 Horas pico</h3>' + barras(d.horas, (k) => C.pad(k) + ':00') + '<h3>📆 Días pico</h3>' + barras(d.dias, (k) => C.DIAS[k - 1]) +
         '<h3>⚙️ Configuración</h3><p class="muted chico">Abono: ' + C.plata(b.abono) + (b.cobra_abono ? '' : ' · ⚠️ sin link ni transferencia') + '<br>' + (b.horario || []).map((x, i) => C.DIAS[i] + ': ' + esc(A.horarioTxt(x))).join('<br>') + '</p>';
-    } catch (e) { h.q('[data-det]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); h.q('[data-det]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
 
   // Agenda de una barbería (solo lectura).
@@ -313,7 +313,7 @@
         const cols = eq.equipo.map((e) => ({ f, barbero: e.id, titulo: esc(e.nombre.split(' ')[0]), hoy: f === C.hoy() }));
         const hor = Object.fromEntries(eq.equipo.map((e) => [e.id, b.horario]));
         A.timeline(h.q('[data-tl]'), { cols, datos: d, horarios: hor, staff: true, ancho: 110 });
-      } catch (e) { h.q('[data-tl]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); h.q('[data-tl]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
     };
     h.q('[data-a]').onclick = () => { f = C.sumarDias(f, -1); pintar(); };
     h.q('[data-s]').onclick = () => { f = C.sumarDias(f, 1); pintar(); };
@@ -333,7 +333,7 @@
       if (!await C.confirmar(txt + '\nNo se puede deshacer. Si solo quieres cortarle el acceso, usa Suspender.', { titulo: '🗑️ Eliminar cuenta', si: 'Eliminar', peligro: true })) return;
     }
     try { await K.rpc('eliminar_cuenta', { p_user: u.id, p_confirmar: confirmar }); C.toast('🗑️ Eliminado. Quedó en el registro de cambios'); despues && despues(); }
-    catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message, 5000); }
   }
 
   function fichaUsuario(u) {
@@ -352,7 +352,7 @@
     h.q('[data-sus]').onclick = async () => { await K.rpc('admin_suspender', { p_user: u.id, p_suspender: !u.suspended }); h.cerrar(); pintarBarberias(); };
     h.q('[data-clave]').onclick = async () => {
       try { const clave = K.claveNueva(); await K.restablecerClave(u.id, clave); h.cerrar(); enviarAcceso({ nombre: u.nombre, email: u.email, telefono: u.telefono, clave, barberia: u.barberia, nuevo: false }); }
-      catch (e) { C.toast('⚠️ ' + e.message, 4500); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message, 4500); }
     };
   }
 
@@ -450,21 +450,21 @@
   async function secCalif() {
     const z = seccion('⭐ Calificaciones');
     let l = [];
-    try { l = await K.rpc('admin_calificaciones'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('admin_calificaciones'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     z.innerHTML = '<p class="muted chico">Borra las injustas u ofensivas. Las de clientes a barberías forman el promedio público; las de barberías a clientes, la lista negra.</p>' +
       (l.length ? '<div class="card"><ul class="list">' + l.map((q) => '<li><div class="grow"><span class="estrellas">' + '★'.repeat(q.estrellas) + '</span> <b>' + (q.autor === 'cliente' ? esc(q.cliente || 'Cliente') + ' → ' + esc(q.barberia) : esc(q.barberia) + ' → ' + esc(q.cliente || 'Cliente')) + '</b>' +
         '<div class="sub">' + esc([q.motivo, q.comentario].filter(Boolean).join(' · ')) + ' · ' + C.hace(q.created_at) + '</div></div>' + (permiso('eliminar') ? '<button class="small danger" data-del="' + q.id + '">Borrar</button>' : '') + '</li>').join('') + '</ul></div>'
         : '<div class="card empty"><span class="ico">⭐</span>Aún no hay calificaciones.</div>');
     z.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
       if (!await C.confirmar('¿Borrar esta calificación? Cambia el promedio.', { si: 'Borrar', peligro: true })) return;
-      try { await K.rpc('admin_borrar_calificacion', { p_id: b.dataset.del }); secCalif(); } catch (e) { C.toast('⚠️ ' + e.message); }
+      try { await K.rpc('admin_borrar_calificacion', { p_id: b.dataset.del }); secCalif(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message); }
     });
   }
 
   async function secRegistro() {
     const z = seccion('📜 Registro de cambios');
     let l = [];
-    try { l = await K.rpc('admin_auditoria'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('admin_auditoria'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     let filtroReg = 'todo';
     const pintar = () => {
       const f = l.filter((a) => filtroReg === 'todo' || (filtroReg === 'socios' && a.rol === 'socio') || (filtroReg === 'borrados' && /Eliminar|Limpieza|borrada|Quitar|Suspender/.test(a.accion)));
@@ -487,7 +487,7 @@
     const z = seccion('🤝 Socios');
     z.innerHTML = '<p class="muted">Cargando…</p>';
     let l = [];
-    try { l = await K.rpc('admin_socios'); } catch (e) { z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('admin_socios'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); z.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     z.innerHTML = '<div class="card"><div class="flex"><div class="grow"><b>' + l.length + ' socio' + (l.length === 1 ? '' : 's') + '</b><div class="muted chico">Entran al mismo panel y hacen lo que les marques. Todo lo que hacen queda en el Registro de cambios, y si eliminan o cortan algo te llega un aviso. Solo tú creas y eliminas socios.</div></div>' +
       '<button id="bNuevoSocio">+ Socio</button></div></div>' + l.map((x) => '<div class="card' + (x.suspended ? '' : '') + '" data-socio="' + x.id + '"><h2><span class="grow">' + esc(x.nombre) + '</span>' +
       (x.suspended ? '<span class="pill bad">suspendido</span>' : '<span class="pill ok">activo</span>') + '</h2><div class="sub muted">' + esc(x.email) + ' · ' + C.conexion(x.last_seen).txt +
@@ -519,7 +519,7 @@
       h.cerrar();
       enviarAcceso(Object.assign(d, { barberia: 'el panel de CodeFix' }));
       secSocios();
-    }).catch((e) => { h.q('[data-err]').textContent = e.message; });
+    }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); h.q('[data-err]').textContent = e.message; });
   }
 
   // Versión: la base de datos se actualiza sola (cada 10 min, desde GitHub). Tú pruebas la app y la liberas: a todos se les actualiza sola.

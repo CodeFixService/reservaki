@@ -23,7 +23,7 @@
   let V, yo = null;
   try {
     [V] = await Promise.all([K.rpc('vista_publica', { p_codigo: codigo }), K.ajustes()]);
-  } catch (e) { mostrarApp('<div class="card err">' + esc(e.message) + '</div>'); return; }
+  } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); mostrarApp('<div class="card err">' + esc(e.message) + '</div>'); return; }
   if (V && window.Rubro) Rubro.fijar(V.rubro);  // 🌿 textos según el rubro de la tienda
   if (!V) {
     mostrarApp('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">🤔</div><h2 style="justify-content:center">No encontramos ' + K.t('este_negocio') + '</h2>' +
@@ -271,7 +271,7 @@
       const cup = h.q('[data-cupon]') && h.q('[data-cupon]').value.trim();  // G205 e 🏷️ cupón: rebaja el total (si no sirve, la hora queda igual)
       if (cup) await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }).catch(() => {});
       location.href = '../r/?t=' + r.token + '&nueva=1';
-    }).catch(async (e) => { h.q('[data-err]').textContent = e.message; try { await cargarDatos(); pintarSlots(); } catch (err) { /* nada */ } });
+    }).catch(async (e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); h.q('[data-err]').textContent = e.message; try { await cargarDatos(); pintarSlots(); } catch (err) { /* nada */ } });
   }
 
   /* ---------- Crear cuenta desde el link ---------- */
@@ -299,10 +299,10 @@
         return;
       }
       location.href = '../cliente/';
-    }).catch((e) => { h.q('[data-err]').textContent = e.message; });
+    }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); h.q('[data-err]').textContent = e.message; });
   }
 
-  try { await cargarDatos(); } catch (e) { C.toast('⚠️ ' + e.message, 5000); }
+  try { await cargarDatos(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); C.toast('⚠️ ' + e.message, 5000); }
   pintar();
   setInterval(() => { if (!document.hidden) cargarDatos().then(pintarSlots).catch(() => {}); }, 60000);
 })();

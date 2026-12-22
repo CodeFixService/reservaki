@@ -65,7 +65,7 @@
       throw new Error(amigable(r.error || { message: r.motivo }));
     }
     if (Q && LEE.has(nombre)) {
-      let r; try { r = await Q.leer('barb:' + colaUid + ':' + nombre + ':' + JSON.stringify(args || {}), () => sb.rpc(nombre, args || {})); } catch (e) { throw new Error(amigable(e)); }
+      let r; try { r = await Q.leer('barb:' + colaUid + ':' + nombre + ':' + JSON.stringify(args || {}), () => sb.rpc(nombre, args || {})); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cuenta'); throw new Error(amigable(e)); }
       if (r.viejo) {
         if (r.datos == null) throw new Error('Sin conexión. Revisa tu internet.');
         if (Date.now() - avisoViejo > 60000) { avisoViejo = Date.now(); C.toast('📴 Sin conexión · datos de ' + (r.hace || 'antes')); }

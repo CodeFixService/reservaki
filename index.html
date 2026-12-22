@@ -100,7 +100,7 @@
   // v2.0: el link o QR de la barbería abre la vista libre (reservar sin cuenta o crear la cuenta). "Entrar" trae &entrar=1.
   if (codigo && !params.get('entrar')) { location.replace(C.raiz() + 'b/?b=' + encodeURIComponent(codigo)); return; }
   if (codigo) {
-    try { const b = await K.rpc('barberia_publica', { p_codigo: codigo }); if (b) { K.recordarBarberia(b); local = b; } } catch (e) { /* sin red */ }
+    try { const b = await K.rpc('barberia_publica', { p_codigo: codigo }); if (b) { K.recordarBarberia(b); local = b; } } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'inicio'); /* sin red */ }
   }
   const ajustes = await K.ajustes();
   // 🌿 Sin pestañas: con tienda conocida manda su rubro. Si no, el correo decide: si ya entró en ESTE celular (barb:correos =
@@ -173,7 +173,7 @@
         if (elegido && (!act || act.id !== elegido)) { await K.rpc('cambiar_negocio', { p_id: elegido }); await aSuApp(await K.refrescar() || cta); return; }
       }
       await aSuApp(cta);
-    } catch (err) {
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'inicio');
       $('eEntrar').textContent = err.message;
       b.disabled = false; b.textContent = 'Entrar';
     }

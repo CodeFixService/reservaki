@@ -43,8 +43,8 @@
       }
       if (r.avisos !== antes.avisos && window.CFX_AYUDA && window.CFX_AYUDA.avisos) window.CFX_AYUDA.avisos();  // globito de la campana común al día
       ultimo.cargado = true;
-      oyentes.forEach((f) => { try { f(r, antes); } catch (e) { /* nada */ } });
-    } catch (e) { /* sin red */ }
+      oyentes.forEach((f) => { try { f(r, antes); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'avisos'); /* nada */ } });
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'avisos'); /* sin red */ }
   }
   function setNum(el, n) { el.textContent = n > 99 ? '99+' : (n || ''); el.dataset.n = n || 0; }
   function ponerNum(id, n) { const el = document.getElementById(id); if (el) setNum(el, n); }
@@ -60,7 +60,7 @@
       h.q('[data-todo]').classList.remove('hidden');
       h.q('[data-limpiar]').classList.remove('hidden');
       let av = [];
-      try { av = await K.rpc('mis_avisos'); } catch (e) { lista.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+      try { av = await K.rpc('mis_avisos'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'avisos'); lista.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
       if (!av.length) { lista.innerHTML = '<div class="empty"><span class="ico">🔕</span>No tienes avisos todavía.</div>'; return; }
       lista.innerHTML = '<ul class="list">' + av.map((x) =>
         '<li class="aviso tap' + (x.visto_at ? '' : ' nuevo') + '" data-id="' + x.id + '" data-url="' + esc(x.url || '') + '">' +
@@ -78,7 +78,7 @@
       h.q('[data-todo]').classList.add('hidden');
       h.q('[data-limpiar]').classList.add('hidden');
       let av = [];
-      try { av = await K.rpc('avisos_enviados'); } catch (e) { lista.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+      try { av = await K.rpc('avisos_enviados'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'avisos'); lista.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
       if (!av.length) { lista.innerHTML = '<div class="empty"><span class="ico">📤</span>Aquí verás si leyeron los avisos que enviaste (confirmaciones, cambios de hora…).</div>'; return; }
       lista.innerHTML = '<p class="muted chico">✓ enviado · ✓✓ recibido · <span class="ticks visto">✓✓</span> visto</p><ul class="list">' + av.map((x) =>
         '<li><div class="grow"><b>' + esc(x.titulo) + '</b><div class="sub">Para ' + esc(x.para) + ' · ' + C.hace(x.created_at) + '</div></div>' +
@@ -92,7 +92,7 @@
     h.q('[data-limpiar]').onclick = async (ev) => {
       if (!await C.confirmar('Se vacía tu campanita. Quien te envió los avisos igual ve que los recibiste.', { titulo: '🗑️ Limpiar avisos', si: 'Limpiar' })) return;
       if (window.CFX_ANIM) await window.CFX_ANIM.salirTodos();
-      try { await K.rpc('limpiar_avisos'); C.toast('🗑️ Campanita limpia'); actualizar(); recibidos(); } catch (e) { C.toast('⚠️ ' + e.message); }
+      try { await K.rpc('limpiar_avisos'); C.toast('🗑️ Campanita limpia'); actualizar(); recibidos(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'avisos'); C.toast('⚠️ ' + e.message); }
     };
     recibidos();
   }

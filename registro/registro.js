@@ -92,10 +92,10 @@
         $('bReenviar').onclick = (e2) => C.accion(e2.target, async () => {
           await K.reenviarVerificacion(d.email, rubro);
           $('rReenv').textContent = '✅ Listo, te lo enviamos de nuevo. Revisa también Spam.';
-        }).catch((e3) => { $('rReenv').textContent = e3.message; });
+        }).catch((e3) => { window.CFX_ERRORES && CFX_ERRORES.falla(e3, 'registro'); $('rReenv').textContent = e3.message; });
         return;
       }
       location.href = '../equipo/';
-    }).catch((e) => { $('rErr').textContent = e.message; });
+    }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'registro'); $('rErr').textContent = e.message; });
   }
 })();

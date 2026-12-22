@@ -16,7 +16,7 @@
 
   async function cargar() {
     // G98 ⚡ mientras espera el abono, pregunta también a Mercado Pago (solo si abrió el pago).
-    try { R = await K.rpc(!R || R.estado === 'esperando_abono' ? 'reserva_mp_revisar' : 'reserva_ver', { p_token: token }); } catch (e) { mostrar('<div class="card err">' + esc(e.message) + '</div>'); return false; }
+    try { R = await K.rpc(!R || R.estado === 'esperando_abono' ? 'reserva_mp_revisar' : 'reserva_ver', { p_token: token }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r'); mostrar('<div class="card err">' + esc(e.message) + '</div>'); return false; }
     // G213 🪶 Los botones de pago (núcleo pagos.js) se bajan solo si el negocio cobra en línea; si no cargan, queda el botón de Mercado Pago.
     if (R && R.estado === 'esperando_abono' && R.barberia && R.barberia.mp && !window.CFX_PAGOS) { await new Promise((ok) => CFX_LISTO(ok)); if (window.CFX_PUBLICA) await CFX_PUBLICA.traer('pagos').catch(() => { /* botón simple */ }); }
     if (R && R.barberia && window.Rubro) Rubro.fijar(R.barberia.rubro);  // 🌿 textos según el rubro
@@ -195,7 +195,7 @@
       R = r.reserva;
       C.toast(r.abono_destino === 'saldo' ? '💰 Cancelada. Tu abono quedó a favor' : r.abono_destino === 'devolucion' ? '💸 Cancelada. Te devolverán el abono' : 'Hora cancelada');
       pintar();
-    } catch (e) { C.toast('⚠️ ' + e.message, 4500); refrescar(); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r'); C.toast('⚠️ ' + e.message, 4500); refrescar(); }
   }
 
   // Reagendar: misma duración y mismo barbero, en otra hora libre.
@@ -207,7 +207,7 @@
     const h = C.hoja('<h2>🔁 Reagendar</h2><p class="muted" style="margin-top:-6px">Con ' + esc(R.barbero.nombre) + ' · ' + dur + ' min. Elige el nuevo día y hora.</p>' +
       '<div class="dias" data-tira></div><div data-slots></div>');
     try { datos = await K.rpc('ocupacion_publica', { p_codigo: R.barberia.codigo, p_desde: C.hoy(), p_hasta: C.sumarDias(C.hoy(), diasMax), p_token: token }); }
-    catch (e) { h.q('[data-slots]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r'); h.q('[data-slots]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     const pintarH = () => {
       const hor = { [R.barbero.id]: R.barbero.horario };
       A.tiraDias(h.q('[data-tira]'), { cuantos: diasMax + 1, sel: f, info: (x) => A.llenado([R.barbero.id], x, datos, hor), alElegir: (x) => { f = x; pintarH(); } });
@@ -220,7 +220,7 @@
         try {
           R = await K.rpc('reserva_reagendar', { p_token: token, p_inicio: x.t.toISOString() });
           h.cerrar(); C.toast('🔁 ¡Listo! Tu hora cambió'); guardarToken(); pintar();
-        } catch (e) { C.toast('⚠️ ' + e.message, 4500); }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r'); C.toast('⚠️ ' + e.message, 4500); }
       });
     };
     pintarH();

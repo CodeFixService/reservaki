@@ -16,7 +16,7 @@
     raiz.querySelector('[data-nuevo]').onclick = nuevo;
     let l = [];
     let err = null;
-    try { l = await K.rpc('chat_lista'); } catch (e) { err = e; }
+    try { l = await K.rpc('chat_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); err = e; }
     // Si mientras cargaba se abrió una conversación (ej. "Escribir" desde una ficha), no la pisamos.
     const cont = raiz.querySelector('[data-l]');
     if (abierto || !cont) return;
@@ -41,7 +41,7 @@
   async function nuevo() {
     const h = C.hoja('<h2>✏️ Nuevo mensaje</h2><div data-l><p class="muted">Cargando…</p></div>');
     let l = [];
-    try { l = await K.rpc('mis_contactos'); } catch (e) { h.q('[data-l]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
+    try { l = await K.rpc('mis_contactos'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); h.q('[data-l]').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     h.q('[data-l]').innerHTML = l.length ? '<div data-fx></div><input data-f placeholder="🔎 Buscar…" style="margin-bottom:8px"><ul class="list">' + l.map((c) =>
       '<li class="tap" data-id="' + c.id + '" data-n="' + esc(c.nombre.toLowerCase()) + '" data-cfx-rol="' + esc(c.rol || '') + '" data-cfx-rol-t="' + esc(ROL[c.rol] || c.rol || '') + '" data-cfx-nombre="' + esc(c.nombre) + '">' + C.avatar(c) + '<div class="grow"><b>' + esc(c.nombre) + '</b><div class="sub">' +
       (ROL[c.rol] || '') + '</div></div></li>').join('') + '</ul>' : '<p class="muted">No hay contactos.</p>';
@@ -85,7 +85,7 @@
         K.despertarEnvios();
         await cargar(true);
         limite(r.restantes);
-      } catch (e) { C.toast('⚠️ ' + e.message, 4000); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); C.toast('⚠️ ' + e.message, 4000); }
       env.disabled = false;
       txt.focus();
     };
@@ -97,7 +97,7 @@
         const t = await K.rpc('ultima_conexion', { p_other: id });
         const el = raiz && raiz.querySelector('[data-rol]');
         if (el && abierto === id) el.textContent = (ROL[info.rol] ? ROL[info.rol] + ' · ' : '') + C.conexion(t).txt;
-      } catch (e) { /* nada */ }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); /* nada */ }
     };
     conectado();
     let vueltas = 0;
@@ -163,7 +163,7 @@
   async function reportar(msgId) {
     const motivo = await C.pedir('🚩 Reportar mensaje', { texto: 'Cuéntanos qué pasó. Le llegará a CodeFix.', largo: true });
     if (!motivo) return;
-    try { await K.rpc('reportar_mensaje', { p_message: msgId, p_motivo: motivo }); C.toast('Reporte enviado'); } catch (e) { C.toast('⚠️ ' + e.message); }
+    try { await K.rpc('reportar_mensaje', { p_message: msgId, p_motivo: motivo }); C.toast('Reporte enviado'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); C.toast('⚠️ ' + e.message); }
   }
 
   function menu(id, info) {
@@ -172,7 +172,7 @@
       '<p class="muted chico">Para reportar un mensaje, mantenlo presionado. Los mensajes se borran solos a los 30 días.</p>');
     h.q('[data-x]').onclick = async () => {
       if (!await C.confirmar('Se borra toda la conversación, para los dos.', { titulo: '🗑️ Borrar chat', si: 'Borrar' })) return;
-      try { await K.rpc('chat_borrar', { p_other: id }); C.toast('🗑️ Chat borrado'); h.cerrar(); history.replaceState(null, '', location.pathname + '#chat'); lista(); } catch (e) { C.toast('⚠️ ' + e.message); }
+      try { await K.rpc('chat_borrar', { p_other: id }); C.toast('🗑️ Chat borrado'); h.cerrar(); history.replaceState(null, '', location.pathname + '#chat'); lista(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); C.toast('⚠️ ' + e.message); }
     };
     h.q('[data-b]').onclick = async () => { await K.rpc('bloquear_contacto', { p_other: id, p_bloquear: true }); C.toast('Bloqueado'); h.cerrar(); };
     h.q('[data-d]').onclick = async () => { await K.rpc('bloquear_contacto', { p_other: id, p_bloquear: false }); C.toast('Desbloqueado'); h.cerrar(); };
