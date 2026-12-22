@@ -33,12 +33,12 @@
     'guardar_barberia guardar_barbero guardar_cliente guardar_oferta guardar_perfil guardar_servicio guardar_tiempos limpiar_avisos marcar_vistos membresia_guardar ' +
     'ocultar_aviso portafolio_borrar producto_guardar quitar_lista_negra set_agenda_abierta ' +
     'anular_mia borrar_bloqueo confirmar_hora crear_hora giftcard_anular giftcard_canjear giftcard_crear guardar_bloqueo marcar_devuelto marcar_hora ' +
-    'membresia_usar mover_hora producto_vender reagendar_mia rechazar_hora reservar unirse_espera ya_abone').split(' '));
+    'membresia_usar mover_hora producto_vender reagendar_mia rechazar_hora reservar unirse_espera venta_anotar venta_deshacer ya_abone').split(' '));
   const LEE = new Set(('ver_barberia mis_pendientes ver_caja mis_clientes productos_lista resumen_mes mis_horas ocupacion mis_avisos espera_resumen ' +
     'mi_membresia mis_sellos no_vuelven estadisticas giftcard_lista membresia_lista ver_lista_negra portafolio_lista mis_calificaciones avisos_de_reserva').split(' '));
   const ETIQUETA = { reservar: 'Reservar hora', crear_hora: 'Agendar hora', mover_hora: 'Mover hora', confirmar_hora: 'Confirmar hora', rechazar_hora: 'Anular hora',
     marcar_hora: 'Marcar hora', anular_mia: 'Anular mi hora', reagendar_mia: 'Cambiar mi hora', anotar_corte: 'Corte en caja', borrar_corte: 'Borrar corte',
-    producto_vender: 'Venta de producto', giftcard_crear: 'Gift card', giftcard_canjear: 'Canje gift card', membresia_usar: 'Uso de membresía',
+    producto_vender: 'Venta de producto', venta_anotar: 'Venta', venta_deshacer: 'Deshacer venta', giftcard_crear: 'Gift card', giftcard_canjear: 'Canje gift card', membresia_usar: 'Uso de membresía',
     guardar_bloqueo: 'Bloquear horario', borrar_bloqueo: 'Desbloquear horario', unirse_espera: 'Lista de espera', ya_abone: 'Ya aboné' };
   let colaUid = null, avisoViejo = 0;
   const COLA = () => (colaUid && cuenta && cuenta.id === colaUid && global.CFX_COLA) || null;

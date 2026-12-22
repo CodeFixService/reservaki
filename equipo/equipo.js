@@ -710,6 +710,9 @@
   // G193 🛒 Nueva venta = la MISMA pantalla de venta de todas las apps (núcleo CFX_VENTA, modelo Caja de Despega):
   // servicios por categoría y 🛍️ productos con stock en un cajón · Otro · − cantidad + · precio con 🧮 · efectivo/transferencia · vuelto · cliente y propina.
   // Cada servicio queda como un corte en la caja (comisiones igual que siempre); cada producto baja su stock (producto_vender).
+  let ultV = null;
+  const uuidV = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+  const sinVenta = (e) => /no existe public|could not find|does not exist|schema cache/i.test((e && e.message) || '');
   async function ventaNueva() {
     try { await cargarClientes(); } catch (e) { clientes = []; }
     let prods = [];
@@ -727,6 +730,16 @@
       cobrar: async (v) => {
         const cli = (clientes || []).find((c) => c.id && c.nombre.toLowerCase() === v.cliente.toLowerCase());
         const barId = V.q('[data-vt-bar]') ? V.q('[data-vt-bar]').value : '', nota = V.q('[data-vt-nota]').value;
+        // G220 🛡️ Toda la venta de una vez (todo o nada, con el precio que se ve en pantalla). El mismo id mientras no cambie: reintentar no la repite.
+        const venta = { medio: v.medio, cliente_id: cli ? cli.id : '', cliente_nombre: v.cliente, nota, barbero_id: barId, propina: plata ? v.propina : 0,
+          items: v.items.map((it) => (it.id.startsWith('p:') ? { producto_id: it.id.slice(2), cant: it.cant, precio: plata ? it.precio : null }
+            : it.id.startsWith('s:') ? { servicio_id: it.id.slice(2), cant: it.cant, precio: plata ? it.precio : null } : { nombre: it.nombre, cant: it.cant, precio: it.precio })) }, huella = JSON.stringify(venta);
+        if (plata || !venta.items.some((it) => it.nombre)) {
+          if (!ultV || ultV.h !== huella) ultV = { h: huella, id: uuidV() };
+          try { await K.rpc('venta_anotar', { p_id: ultV.id, p: venta }); ultV = null; return true; }
+          catch (e) { if (e.cola) { ultV = null; setTimeout(() => C.toast(e.message, 4200), 60); return true; } if (!sinVenta(e)) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); throw e; } }
+        }
+        // Base de datos aún sin actualizar (o barbero con algo escrito a mano): como antes, línea por línea.
         let propina = v.propina, algo = false;
         const pend = v.items.map((it) => Object.assign({}, it));
         try {
@@ -837,7 +850,7 @@
     }, '💵 Anotado')
     };
     if (h.q('[data-del]')) h.q('[data-del]').onclick = async () => {
-      if (!await C.confirmar('¿Borrar este movimiento de la caja?', { si: 'Borrar', peligro: true })) return;
+      if (!await C.confirmar('¿Borrar este movimiento de la caja?' + (k.vuelve ? ' Vuelve' + (k.vuelve > 1 ? 'n ' + k.vuelve : ' 1') + ' al stock.' : ''), { si: 'Borrar', peligro: true })) return;
       await K.rpc('borrar_corte', { p_id: k.id }); h.cerrar(); caja();
     };
   }
@@ -1969,9 +1982,44 @@
     ['⭐', 'Califica a tus clientes', 'Después de atenderlos (o si no vinieron) los calificas. Los de pocas estrellas quedan en la lista negra.']
   ];
 
+  // G220 🧠 El asistente anota ventas con venta_anotar: todo o nada, no se repite y se puede deshacer (el stock vuelve).
+  // El barbero no ve ni escribe montos, igual que en la caja. Las mismas reglas las revisa la base.
+  function conectarIA() {
+    if (!window.CFX_IA || !window.CFX_IA.ejecutor) return;
+    const plata = dueno(); let prods = [], t0 = 0;
+    const preparar = async (ya) => {
+      if (!ya && Date.now() - t0 < 60000) return; t0 = Date.now();
+      await Promise.all([cargarClientes().catch(() => {}), B.servicios.length ? null : cargarBarberia().catch(() => {}),
+        tiene('productos') ? K.rpc('productos_lista').then((l) => { prods = (l || []).filter((x) => x.activo); }).catch(() => {}) : null]);
+    };
+    const txt = (s) => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim() + ' ';
+    window.CFX_IA.ejecutor({ preparar: () => preparar(false), stockJusto: true, sinMontos: !plata,
+      productos: () => B.servicios.map((x) => ({ id: 's:' + x.id, nombre: x.nombre, precio: +x.precio || 0, stock: null })).concat(prods.map((x) => ({ id: 'p:' + x.id, nombre: x.nombre, precio: +x.precio || 0, stock: +x.stock || 0 }))),
+      clientes: () => (clientes || []).filter((c) => c.id).map((c) => ({ id: c.id, nombre: c.nombre })),
+      medios: { venta: [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia']] },
+      // Con más de uno en el equipo, el dueño ve (y cambia) a quién le cuenta el corte. Solo se elige solo si se nombró a uno.
+      campos: (o, frase) => {
+        if (!plata || B.barberos.length < 2) return []; const f = txt(frase), L = B.barberos.filter((b) => { const n = txt(b.nombre).trim(); return n && (f.includes(' ' + n + ' ') || (n.split(' ')[0].length > 2 && f.includes(' ' + n.split(' ')[0] + ' '))); });
+        return [{ k: 'barbero', t: K.t('Barbero'), tipo: 'lista', ops: B.barberos.map((b) => [b.id, b.id === yo.id ? 'Yo' : b.nombre]), v: L.length === 1 ? L[0].id : yo.id }];
+      },
+      guardar: { venta: async (o) => {
+        const bar = (o.campos || []).find((c) => c.k === 'barbero'), esP = (l) => plata && !l.prod && /^(?:de )?propinas?$/i.test(l.nombre), pr = o.lineas.filter(esP).reduce((a, l) => a + l.precio * l.cant, 0), its = o.lineas.filter((l) => !esP(l));
+        if (!its.length) throw new Error('La propina va junto con un servicio');
+        const p = { medio: o.medio, cliente_id: o.cliente ? o.cliente.id : '', cliente_nombre: o.cliente ? o.cliente.nombre : '', nota: '', barbero_id: bar ? bar.v : '', propina: pr, fecha: o.fecha === o.hoy ? '' : o.fecha,
+          items: its.map((l) => Object.assign({ cant: l.cant, precio: plata ? l.precio : null }, l.prod ? (l.prod.id.startsWith('p:') ? { producto_id: l.prod.id.slice(2) } : { servicio_id: l.prod.id.slice(2) }) : { nombre: l.nombre })) };
+        let r; try { r = await K.rpc('venta_anotar', { p_id: o.id, p }); } catch (e) { if (e.cola) return { cola: true }; throw sinVenta(e) ? new Error('Falta actualizar la base de datos de la app. Por ahora anótala en 💵 Caja.') : e; }
+        if (r && r.bajos && r.bajos.length) C.toast('⚠️ Repón stock: ' + r.bajos.map((x) => x.nombre + ' (' + x.stock + ')').join(', '), 4500);
+        refrescar(); return {};
+      } },
+      deshacer: async (o) => { try { await K.rpc('venta_deshacer', { p_id: o.id }); } catch (e) { if (!e.cola) throw e; } refrescar(); },
+      no: { gasto: 'Aquí no se anotan gastos: la caja de esta app es solo de ventas.', fiado: 'La caja de esta app no lleva fiados.', abono: 'Los abonos de reservas se aprueban en la reserva del cliente.' } });
+    const refrescar = () => { preparar(true); if ($('cajaZona')) caja(); };
+  }
+
   // Arranque
   try { await cargarBarberia(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast('⚠️ ' + e.message, 5000); }
   if (dueno()) cargarMods();  // G215
+  conectarIA();
   ruta();
   P.tour(pasos());
   K.revisarActualizacion();

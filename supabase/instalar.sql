@@ -18,7 +18,7 @@ create or replace function public.tz() returns text
 language sql immutable as $$ select 'America/Santiago'::text $$;
 
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '3.61'::text $$;
+language sql immutable as $$ select '3.62'::text $$;
 
 -- Lo nuevo de esta versión (llega en el push a todos al actualizar).
 create or replace function public.notas_version() returns text
@@ -2947,6 +2947,11 @@ create table if not exists public.caja (
 create index if not exists caja_idx on public.caja (barberia_id, fecha desc);
 create index if not exists caja_barbero_idx on public.caja (barbero_id, fecha desc);
 alter table public.caja enable row level security;
+-- G220: venta = id que nace en el teléfono (no se repite); producto_id + cant = qué stock vuelve si se borra.
+alter table public.caja add column if not exists venta uuid;
+alter table public.caja add column if not exists producto_id uuid;
+alter table public.caja add column if not exists cant int;
+create index if not exists caja_venta_idx on public.caja (venta) where venta is not null;
 
 create or replace function public.anotar_corte(p jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -2996,7 +3001,9 @@ language plpgsql security definer set search_path = '' as $$
 declare me public.profiles;
 begin
   me := public.yo_activo();
-  delete from public.caja where id = p_id and barberia_id = me.barberia_id and (me.role = 'owner' or barbero_id = me.id);
+  -- G220: si era un producto vendido, su stock vuelve (las ventas de antes de G220 no guardaban cuál era).
+  with b as (delete from public.caja where id = p_id and barberia_id = me.barberia_id and (me.role = 'owner' or barbero_id = me.id) returning producto_id, cant)
+  update public.bar_productos x set stock = x.stock + b.cant from b where x.id = b.producto_id and x.barberia_id = me.barberia_id and b.cant > 0;
 end $$;
 
 -- Free: solo el día de hoy. Premium: cualquier rango y (dueño) todos los barberos.
@@ -3014,7 +3021,7 @@ begin
   -- v2.0: el barbero ve sus cortes, sin montos.
   return (select coalesce(jsonb_agg(jsonb_build_object('id', k.id, 'barbero_id', k.barbero_id, 'barbero', public.nombre_de(p),
       'fecha', k.fecha, 'servicio', k.servicio, 'medio', k.medio, 'cliente_id', k.cliente_id, 'cliente', k.cliente_nombre, 'nota', k.nota,
-      'reserva_id', k.reserva_id)
+      'reserva_id', k.reserva_id, 'vuelve', case when k.producto_id is not null then k.cant end)
       || case when me.role = 'barber' then '{}'::jsonb else jsonb_build_object('monto', k.monto, 'abono', k.abono, 'propina', k.propina) end
       order by k.fecha desc), '[]'::jsonb)
     from public.caja k join public.profiles p on p.id = k.barbero_id
@@ -4573,11 +4580,100 @@ begin
   if x.id is null then raise exception 'Producto no encontrado'; end if;
   if x.stock < n then raise exception 'No alcanza: quedan % de %', x.stock, x.nombre; end if;
   update public.bar_productos set stock = stock - n where id = x.id returning * into x;
-  insert into public.caja (barberia_id, barbero_id, servicio, monto, medio, nota, created_by)
+  insert into public.caja (barberia_id, barbero_id, servicio, monto, medio, nota, created_by, producto_id, cant)
   values (me.barberia_id, me.id, left('🛍️ ' || x.nombre || case when n > 1 then ' x' || n else '' end, 80), x.precio * n,
-          case when p_medio = 'transferencia' then 'transferencia' else 'efectivo' end, 'Producto', me.id);
+          case when p_medio = 'transferencia' then 'transferencia' else 'efectivo' end, 'Producto', me.id, x.id, n);
   return jsonb_build_object('nombre', x.nombre, 'stock', x.stock);
 end $$;
+
+-- G220 🧠 Venta completa de una vez (Asistente y 🛒 Nueva venta): TODO o NADA, y el id nace en el teléfono (reintentar con el mismo id no la repite).
+-- p = { medio, cliente_id, cliente_nombre, nota, barbero_id, propina, fecha (AAAA-MM-DD), items: [{ servicio_id | producto_id | nombre, cant, precio }] }
+-- El barbero no escribe montos: valen los de la lista y no puede anotar algo que no esté en ella.
+create or replace function public.venta_anotar(p_id uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.profiles; bar uuid := coalesce(nullif(p ->> 'barbero_id', '')::uuid, auth.uid()); cli uuid := nullif(p ->> 'cliente_id', '')::uuid; clin text;
+  med text := case when p ->> 'medio' = 'transferencia' then 'transferencia' else 'efectivo' end; nt text := left(nullif(trim(p ->> 'nota'), ''), 200);
+  hoy date := (now() at time zone public.tz())::date; dia date := coalesce(nullif(p ->> 'fecha', '')::date, (now() at time zone public.tz())::date); cuando timestamptz;
+  it jsonb; n int; pr int; s public.servicios; x public.bar_productos; dueno boolean; tot bigint := 0; filas int := 0; prop int; bajos jsonb := '[]';
+begin
+  me := public.yo_activo();
+  if not public.es_staff(me) then raise exception 'Solo la barbería'; end if;
+  if p_id is null then raise exception 'Falta el id de la venta'; end if;
+  dueno := me.role = 'owner';
+  perform pg_advisory_xact_lock(hashtextextended(p_id::text, 219));
+  if exists (select 1 from public.caja where venta = p_id) then
+    if exists (select 1 from public.caja where venta = p_id and (barberia_id <> me.barberia_id or created_by is distinct from me.id)) then raise exception 'Venta no válida'; end if;
+    return jsonb_build_object('ok', true, 'ya', true);
+  end if;
+  if not dueno and bar <> me.id then raise exception 'Solo tu caja'; end if;
+  if not exists (select 1 from public.profiles where id = bar and public.del_equipo(profiles, me.barberia_id)) then raise exception 'Barbero no encontrado'; end if;
+  if cli is not null and not exists (select 1 from public.profiles where id = cli and barberia_id = me.barberia_id) then cli := null; end if;
+  clin := coalesce(left(nullif(trim(p ->> 'cliente_nombre'), ''), 60), (select nombre from public.profiles where id = cli));
+  if dia > hoy then raise exception 'Esa fecha todavía no llega'; end if;
+  if dia < hoy - 366 then raise exception 'Esa fecha es muy antigua'; end if;
+  cuando := case when dia = hoy then now() else (dia + (now() at time zone public.tz())::time) at time zone public.tz() end;
+  if jsonb_typeof(p -> 'items') is distinct from 'array' or jsonb_array_length(p -> 'items') = 0 then raise exception 'Agrega lo que vendiste'; end if;
+  if jsonb_array_length(p -> 'items') > 50 then raise exception 'Máximo 50 ítems por venta'; end if;
+  prop := case when dueno then least(greatest(coalesce((p ->> 'propina')::int, 0), 0), 100000000) else 0 end;
+  for it in select e from jsonb_array_elements(p -> 'items') e loop
+    n := coalesce((it ->> 'cant')::int, 1); pr := (it ->> 'precio')::int;
+    if n not between 1 and 100 then raise exception 'Cantidad no válida'; end if;
+    if pr is not null and pr not between 0 and 100000000 then raise exception 'Precio no válido'; end if;
+    if nullif(it ->> 'producto_id', '') is not null then
+      if not public.bar_tiene('productos', me.barberia_id) then raise exception 'Productos es un módulo 🧩: actívalo en Más → Módulos'; end if;
+      select * into x from public.bar_productos where id = (it ->> 'producto_id')::uuid and barberia_id = me.barberia_id and activo for update;
+      if x.id is null then raise exception 'Producto no encontrado'; end if;
+      if x.stock < n then raise exception 'No alcanza: quedan % de %', x.stock, x.nombre; end if;
+      update public.bar_productos set stock = stock - n where id = x.id returning * into x;
+      if not dueno or pr is null then pr := x.precio; end if;
+      insert into public.caja (barberia_id, barbero_id, fecha, servicio, monto, medio, cliente_id, cliente_nombre, nota, created_by, venta, producto_id, cant)
+      values (me.barberia_id, me.id, cuando, left('🛍️ ' || x.nombre || case when n > 1 then ' x' || n else '' end, 80), pr * n, med, cli, clin, coalesce(nt, 'Producto'), me.id, p_id, x.id, n);
+      if x.stock <= 2 then bajos := bajos || jsonb_build_object('nombre', x.nombre, 'stock', x.stock); end if;
+      filas := filas + 1; tot := tot + pr::bigint * n;
+    elsif nullif(it ->> 'servicio_id', '') is not null then
+      select * into s from public.servicios where id = (it ->> 'servicio_id')::uuid and barberia_id = me.barberia_id;
+      if s.id is null then raise exception 'Servicio no encontrado'; end if;
+      if not dueno or pr is null then pr := coalesce(s.precio, 0); end if;
+      -- Un servicio = una fila en la caja (2 cortes = 2 filas): así cuentan bien las comisiones.
+      insert into public.caja (barberia_id, barbero_id, fecha, servicio, monto, medio, cliente_id, cliente_nombre, nota, created_by, venta)
+      select me.barberia_id, bar, cuando, left(s.nombre, 80), pr, med, cli, clin, nt, me.id, p_id from generate_series(1, n);
+      filas := filas + n; tot := tot + pr::bigint * n;
+    else
+      if not dueno then raise exception 'Elige el servicio de la lista: los precios los pone el dueño'; end if;
+      if trim(coalesce(it ->> 'nombre', '')) = '' then raise exception 'Falta el servicio'; end if;
+      if pr is null then raise exception 'Falta el monto'; end if;
+      insert into public.caja (barberia_id, barbero_id, fecha, servicio, monto, medio, cliente_id, cliente_nombre, nota, created_by, venta)
+      values (me.barberia_id, bar, cuando, left(left(trim(it ->> 'nombre'), 74) || case when n > 1 then ' x' || n else '' end, 80), pr * n, med, cli, clin, nt, me.id, p_id);
+      filas := filas + 1; tot := tot + pr::bigint * n;
+    end if;
+    if filas > 200 then raise exception 'Son demasiadas líneas para una venta'; end if;
+  end loop;
+  if prop > 0 then
+    -- La propina va en el primer servicio; si solo hubo productos, en su propia fila.
+    update public.caja set propina = prop where id = (select id from public.caja where venta = p_id and producto_id is null limit 1);
+    if not found then
+      insert into public.caja (barberia_id, barbero_id, fecha, servicio, monto, medio, cliente_id, cliente_nombre, propina, nota, created_by, venta)
+      values (me.barberia_id, bar, cuando, '🙌 Propina', 0, med, cli, clin, prop, nt, me.id, p_id);
+    end if;
+  end if;
+  return jsonb_build_object('ok', true, 'filas', filas, 'bajos', bajos) || case when dueno then jsonb_build_object('total', tot) else '{}'::jsonb end;
+end $$;
+-- Deshacer esa venta entera y devolver el stock. Quién: el dueño o quien la anotó. Repetirlo no devuelve dos veces.
+create or replace function public.venta_deshacer(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me public.profiles; r record; k int := 0;
+begin
+  me := public.yo_activo();
+  if not public.es_staff(me) then raise exception 'Solo la barbería'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_id::text, 219));
+  for r in delete from public.caja where venta = p_id and barberia_id = me.barberia_id and (me.role = 'owner' or created_by = me.id) returning producto_id, cant loop
+    k := k + 1;
+    if r.producto_id is not null and r.cant > 0 then update public.bar_productos set stock = stock + r.cant where id = r.producto_id and barberia_id = me.barberia_id; end if;
+  end loop;
+  return jsonb_build_object('ok', true, 'filas', k);
+end $$;
+revoke all on function public.venta_anotar(uuid, jsonb), public.venta_deshacer(uuid) from public, anon;
+grant execute on function public.venta_anotar(uuid, jsonb), public.venta_deshacer(uuid) to authenticated;
 
 -- ⏳ Lista de espera: cuántos esperan hoy y mañana (para el Inicio del equipo).
 create or replace function public.espera_resumen() returns jsonb
@@ -17684,7 +17780,10 @@ language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('palabra', 'ventas',
     'dias', coalesce((select jsonb_agg(jsonb_build_object('f', d.f, 'm', d.m, 'n', d.n) order by d.f) from (
         select (k.fecha at time zone 'America/Santiago')::date f, sum(k.monto) m, count(*) n from public.caja k where k.barberia_id = b.id and k.fecha > now() - interval '120 days' group by 1) d), '[]'),
-    'productos', coalesce((select jsonb_agg(jsonb_build_object('k', p.id, 'nombre', p.nombre, 'stock', p.stock, 'u28', 0)) from public.bar_productos p where p.barberia_id = b.id and p.activo), '[]'),
+    'productos', coalesce((select jsonb_agg(jsonb_build_object('k', p.id, 'nombre', p.nombre, 'stock', p.stock, 'u28', coalesce(q.u, 0), 'desde', q.desde)) from public.bar_productos p
+        left join (select k.producto_id pid, sum(k.cant) filter (where k.fecha > now() - interval '28 days') u, min(k.fecha)::date desde from public.caja k
+          where k.barberia_id = b.id and k.producto_id is not null and k.fecha > now() - interval '120 days' group by 1) q on q.pid = p.id
+        where p.barberia_id = b.id and p.activo), '[]'),
     'clientes', coalesce((select jsonb_agg(jsonb_build_object('nombre', z.nombre, 'tel', '', 'fechas', z.fs, 'total', z.t)) from (
         select max(k.cliente_nombre) nombre, jsonb_agg(distinct (k.fecha at time zone 'America/Santiago')::date) fs, sum(k.monto) t from public.caja k
         where k.barberia_id = b.id and k.cliente_id is not null and k.cliente_nombre is not null and k.fecha > now() - interval '365 days'
