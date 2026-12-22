@@ -17317,6 +17317,8 @@ language sql security definer set search_path = '' as $$ select public.cfx_giftc
 create or replace function public.giftcard_anular(p_id uuid) returns void
 language sql security definer set search_path = '' as $$ select public.cfx_giftcard_anular(p_id) $$;
 do $$ begin perform public.cfx_modulos_fichas(array['recordatorios', 'sellos', 'campanas', 'espera', 'resenas', 'antifalta', 'portafolio', 'giftcards', 'membresia', 'productos', 'agenda_redes', 'promos', 'estudio', 'suscripciones', 'otro_negocio', 'cierre_caja', 'contador', 'cupones', 'ia', 'encargos', 'garantias', 'ficha', 'arriendos'], array['recordatorios', 'sellos', 'campanas']); end $$;  -- G209 e: + 📅 arriendos (llega APAGADO)  -- G209 c: + 📦 encargos (llega APAGADO)  -- G205 b: + 🧮 contador (llega APAGADO)  -- G205 e: + 🏷️ cupones (llega APAGADO)  -- G208: + 🧠 ia (llega APAGADO)
+-- G216 🙈 Módulos que no calzan en esta app: ocultos de fábrica (no se borran; quien ya los tiene o usó los sigue viendo). Se revierte en CM → 🧩 Módulos → 👁️ Mostrar.
+do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['ficha', 'arriendos']); end $$;
 -- G210 🚀 Clasificación de fábrica de esta app (solo PROPUESTA: la aplica Josué con 🧹 en CM → 🧩 Módulos → 🚀 Lanzamientos; nada cambia solo).
 -- free = 🎁 gratis para todos · premio = ⭐ incluido en Premium · espera = se lanza uno a uno, en este orden (lo que trae plata y retiene primero).
 create or replace function public.cfx_modulos_plan_app() returns jsonb
