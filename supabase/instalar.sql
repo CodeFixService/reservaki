@@ -1670,6 +1670,7 @@ create table if not exists public.ofertas (
   hasta        date,
   created_at   timestamptz not null default now()
 );
+create index if not exists ofertas_barberia_idx on public.ofertas (barberia_id);  -- G227: ver_barberia las pide en cada apertura
 alter table public.ofertas enable row level security;
 
 -- ---------------------------------------------------------------------

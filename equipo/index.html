@@ -37,6 +37,21 @@
   .orden button { padding: 4px 8px; font-size: 13px; }
 </style>
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script>
+// G227 🚀 Lo que esta pantalla pide siempre al abrir sale al tiro, mientras carga el resto (núcleo adelanto.js; solo lecturas).
+window.CFX_PIDE = { sesion: 'barb-auth', lista: (id) => {
+  let c = {}; try { c = JSON.parse(localStorage.getItem('barb:cuenta')) || {}; } catch (e) { /* nada */ }
+  if (c.id !== id || !/^(owner|barber)$/.test(c.role)) return [];
+  const L = ['mi_cuenta', 'ver_barberia', 'resumen', 'mis_avisos*', 'cfx_precios'].concat(c.role === 'owner' ? ['cfx_pago_estado', 'cfx_modulos*'] : []);
+  if (!/^#?(hoy|inicio)?$/.test(location.hash)) return L;
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const mas = (n) => new Date(Date.parse(f + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  L.push(['ocupacion', { p_desde: mas(-1), p_hasta: mas(30) }], 'mis_pendientes');
+  try { const x = JSON.parse(localStorage.getItem('barb:hoy') || 'null'); if (x) { L.push(['ver_caja', { p_desde: f, p_hasta: f, p_barbero: x.todos ? null : id }]); if (x.espera) L.push('espera_resumen'); } } catch (e) { /* nada */ }  // lo anota hoy() en equipo.js
+  if (c.role === 'owner') L.push(['resumen_mes', { p_mes: null }]);
+  return L;
+} };
+</script>
 <script defer fetchpriority="high" src="../shared/errores.js"></script>
 <script defer fetchpriority="high" src="../shared/cola.js"></script>
 <script defer fetchpriority="high" src="../shared/equipos.js"></script>
@@ -64,6 +79,7 @@
   <button data-v="mas"><span>☰</span>Más</button>
 </nav>
 <script defer fetchpriority="high" src="../shared/config.js"></script>
+<script defer fetchpriority="high" src="../shared/adelanto.js"></script>
 <script defer fetchpriority="high" src="../shared/vendor/supabase.js"></script>
 <script defer fetchpriority="high" src="../shared/vendor/qrcode.js"></script>
 <script defer fetchpriority="high" src="../shared/core.js"></script>
