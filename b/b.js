@@ -74,6 +74,7 @@
     '<div class="tit"><b>' + esc(V.nombre) + '</b><small>' + (nota(V.calificacion) || esc(K.texto('app_lema', 'Reserva tu hora'))) + '</small></div>' +
     (yo ? '<a class="btn small" href="../' + K.paginaDe(yo.role) + '">Mi app</a>' : '<a class="btn small gris" href="../?b=' + esc(V.codigo) + '&entrar=1">Entrar</a>');
   document.body.prepend(h);
+  $('cargando').style.marginTop = 'calc(30vh - ' + h.offsetHeight + 'px)';  // G227: "Cargando…" no se mueve al salir la cabecera
 
   async function cargarDatos() {
     const desde = C.hoy(), hasta = C.sumarDias(desde, Math.min(60, V.dias_max + 1));
