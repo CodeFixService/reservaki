@@ -1,14 +1,16 @@
 /* Service worker: guarda la app en el celular y muestra las notificaciones push.
    La app NO cambia sola: sigue en su versión hasta que la persona toca "Actualizar"
    (el aviso aparece cuando el administrador libera la versión nueva). */
+// G227: la lista no lleva los íconos de 512 (los pide el teléfono al instalar) ni las letras que casi nadie usa: la elegida se guarda al usarla.
+//   'x/' ya es la página 'x/index.html': no se baja dos veces. 'no-cache' = pregunta si cambió; lo que ya bajó la página no se baja de nuevo.
 const FILES = [
-  './', 'index.html', 'legal.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/reserva.svg',
-  'shared/core.css', 'shared/core.js', 'shared/adelanto.js', 'shared/tarde.js', 'shared/publica.js', 'shared/ayuda-mas.js', 'shared/errores.js', 'shared/cola.js', 'shared/empresa.js', 'shared/buscar.js', 'shared/limpiar.js', 'shared/equipos.js', 'shared/filtro.js', 'shared/vendor/letras/inter.woff2', 'shared/vendor/letras/roboto.woff2', 'shared/vendor/letras/open-sans.woff2', 'shared/vendor/letras/montserrat.woff2', 'shared/vendor/letras/nunito.woff2', 'shared/ui.js', 'shared/vendor/bootstrap-utilities.min.css', 'shared/seguro.js', 'shared/vitrina.js', 'shared/datos.js', 'shared/carga.js', 'shared/ayuda.js', 'shared/midominio.js', 'shared/encargos.js', 'shared/garantias.js', 'shared/ficha.js', 'shared/arriendos.js', 'shared/ia.js', 'shared/est-motor.js', 'shared/est-importador.js', 'shared/est-links.js', 'shared/estudio.js', 'shared/recurrente.js', 'shared/cierre.js', 'shared/premium.js', 'shared/humano.js', 'shared/verificar.js', 'shared/pagos.js', 'shared/respaldo.js', 'shared/voz.js', 'shared/fotos.js', 'shared/auto.js', 'shared/barra.js', 'shared/tema.css', 'shared/iconos.js', 'shared/instalar.js', 'shared/config.js', 'shared/rubro.js', 'shared/cuenta.js', 'shared/avisos.js', 'shared/chat.js',
+  './', 'legal.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/reserva.svg',
+  'shared/core.css', 'shared/core.js', 'shared/adelanto.js', 'shared/tarde.js', 'shared/publica.js', 'shared/ayuda-mas.js', 'shared/errores.js', 'shared/cola.js', 'shared/empresa.js', 'shared/buscar.js', 'shared/limpiar.js', 'shared/equipos.js', 'shared/filtro.js', 'shared/vendor/letras/inter.woff2', 'shared/ui.js', 'shared/vendor/bootstrap-utilities.min.css', 'shared/seguro.js', 'shared/vitrina.js', 'shared/datos.js', 'shared/carga.js', 'shared/ayuda.js', 'shared/midominio.js', 'shared/encargos.js', 'shared/garantias.js', 'shared/ficha.js', 'shared/arriendos.js', 'shared/ia.js', 'shared/est-motor.js', 'shared/est-importador.js', 'shared/est-links.js', 'shared/estudio.js', 'shared/recurrente.js', 'shared/cierre.js', 'shared/premium.js', 'shared/humano.js', 'shared/verificar.js', 'shared/pagos.js', 'shared/respaldo.js', 'shared/voz.js', 'shared/fotos.js', 'shared/auto.js', 'shared/barra.js', 'shared/tema.css', 'shared/iconos.js', 'shared/instalar.js', 'shared/config.js', 'shared/rubro.js', 'shared/cuenta.js', 'shared/avisos.js', 'shared/chat.js',
   'shared/agenda.js', 'shared/perfil.js', 'shared/dictado.js', 'shared/vendor/supabase.js', 'shared/vendor/qrcode.js', 'shared/qr.js', 'shared/modulos.js', 'shared/comprobante.js', 'shared/boleta.js', 'shared/impresora.js',
-  'cliente/', 'cliente/index.html', 'cliente/cliente.js',
-  'equipo/', 'equipo/index.html', 'equipo/equipo.js',
-  'admin/', 'admin/index.html', 'admin/admin.js',
-  'b/', 'b/index.html', 'b/b.js', 'r/', 'r/index.html', 'r/r.js', 'registro/', 'registro/index.html', 'registro/registro.js'
+  'cliente/', 'cliente/cliente.js',
+  'equipo/', 'equipo/equipo.js',
+  'admin/', 'admin/admin.js',
+  'b/', 'b/b.js', 'r/', 'r/r.js', 'registro/', 'registro/registro.js'
 ];
 
 const META = 'meta';
@@ -19,17 +21,28 @@ async function versionActual() {
   return r ? r.text() : null;
 }
 
+// G227 🔤 Las letras ya guardadas pasan de una versión a otra (la elegida sigue sirviendo sin internet). Si algún día cambia una letra, va con otro nombre.
+async function traerLetras(c, pre) {
+  for (const k of await caches.keys()) {
+    if (!k.startsWith(pre)) continue;
+    const v = await caches.open(k);
+    for (const r of await v.keys()) if (/\/vendor\/letras\//.test(r.url) && !(await c.match(r))) await c.put(r, await v.match(r));
+  }
+}
 async function instalarVersion(v) {
   const c = await caches.open('app-' + v);
-  await c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })));
+  await c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })));
+  await traerLetras(c, 'app-');
   await (await caches.open(META)).put('actual', new Response(v));
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k !== META && k !== 'app-' + v).map((k) => caches.delete(k)));
   return v;
 }
 
+// G227: si ya hay un sw.js trabajando, el nuevo toma el mando al cerrar la app. Relevarlo con la app abierta dejaba a veces la recarga pegada (3 a 10 % en las pruebas).
+//   La versión no espera por esto: "Actualizar" la baja con cualquiera de los dos.
 self.addEventListener('install', (e) => {
-  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.skipWaiting()));
+  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.registration.active || self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
@@ -51,11 +64,11 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const v = await versionActual();
     const c = v ? await caches.open('app-' + v) : null;
-    const hit = c && await c.match(e.request, { ignoreSearch: true });
+    const hit = c && (await c.match(e.request, { ignoreSearch: true }) || (/\/index\.html$/.test(url.pathname) && await c.match(url.pathname.replace(/index\.html$/, ''))));
     if (hit) return hit;
     try {
       const res = await fetch(e.request);
-      if (res.ok && c && FILES.some((f) => url.pathname.endsWith('/' + f) || url.pathname.endsWith(f))) c.put(e.request, res.clone());
+      if (res.ok && c && (/\/vendor\/letras\//.test(url.pathname) || FILES.some((f) => url.pathname.endsWith('/' + f) || url.pathname.endsWith(f)))) c.put(e.request, res.clone());
       return res;
     } catch (err) { return Response.error(); }
   })());
