@@ -12,15 +12,18 @@
   function montar(opts) {
     const a = K.cuenta || {};
     const b = a.barberia || {};
-    const h = document.createElement('header');
+    // G227: si la página ya trae la cabecera escrita (equipo/), se completa esa misma (la campana no se vuelve a crear).
+    const ya = document.querySelector('body > header.top'), h = ya || document.createElement('header');
     h.className = 'top';
     const logo = b.logo;
-    h.innerHTML = (opts.sinLogo ? '' :
+    const izq = (opts.sinLogo ? '' :
       '<span class="logo' + (logo ? ' img' : '') + '" style="' + C.fondo(logo) + '">' + (logo ? '' : K.t('emoji')) + '</span>') +
       '<div class="tit"><b>' + esc(opts.titulo || b.nombre || (C.tienda() || {}).nombre || K.t('Negocio')) + '</b>' + (opts.sub ? '<small>' + opts.sub + '</small>' : '') + '</div>' +
-      (opts.extra || '') +
-      '<button class="icono" id="bCampana" aria-label="Avisos">🔔</button>';  // G20: el número lo pone la campana común (núcleo)
-    document.body.prepend(h);
+      (opts.extra || '');
+    const cab = h.querySelector('.tit'); if (cab) cab.remove();
+    h.insertAdjacentHTML('afterbegin', izq);
+    if (!h.querySelector('#bCampana')) h.insertAdjacentHTML('beforeend', '<button class="icono" id="bCampana" aria-label="Avisos">🔔</button>');  // G20: el número lo pone la campana común (núcleo)
+    if (!ya) document.body.prepend(h);
     h.querySelector('#bCampana').onclick = abrir;
     actualizar();
     setInterval(() => { if (!document.hidden) actualizar(); }, 30000);

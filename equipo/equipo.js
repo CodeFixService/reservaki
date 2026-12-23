@@ -114,17 +114,19 @@
     const el = $('v-hoy');
     const f = C.hoy();
     let d, P2 = { revision: [], devoluciones: [] };
+    // G227 🚀 la caja y la lista de espera salen a la vez que las horas (no dependen de ellas). 'barb:hoy' = qué pedir apenas abre (index.html → CFX_PIDE).
+    const todos = !!(dueno() && tiene('caja_reportes')), espera = tiene('espera');
+    try { localStorage.setItem('barb:hoy', JSON.stringify({ todos, espera })); } catch (e) { /* lleno */ }
+    const pCaja = K.rpc('ver_caja', { p_desde: f, p_hasta: f, p_barbero: todos ? null : yo.id }).catch(() => []), pEspera = espera ? K.rpc('espera_resumen').catch(() => null) : null;
     try {
       [d, P2] = await Promise.all([cargarDatos(C.sumarDias(f, -1), C.sumarDias(f, 30), true), K.rpc('mis_pendientes')]);
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     const mias = (r) => dueno() || r.barbero_id === yo.id;
     const deHoy = d.reservas.filter((r) => r.detalle && mias(r) && C.fechaDe(r.inicio) === f && r.estado !== 'anulada').sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const esperando = d.reservas.filter((r) => r.detalle && mias(r) && r.estado === 'esperando_abono');
-    let caja = [];
-    try { caja = await K.rpc('ver_caja', { p_desde: f, p_hasta: f, p_barbero: dueno() && tiene('caja_reportes') ? null : yo.id }); } catch (e) { /* nada */ }
+    const caja = await pCaja;
     // G53b ⏳ cuántos esperan una hora hoy y mañana (módulo Lista de espera)
-    let esp = null;
-    if (tiene('espera')) try { esp = await K.rpc('espera_resumen'); } catch (e) { /* nada */ }
+    const esp = await pEspera;
     const b = bar();
     let html = '';
     if (yo.clave_temporal) html += '<div class="banner alerta"><div class="grow"><b>🔑 Cambia tu clave temporal</b> en Más → Mi cuenta.</div></div>';
@@ -958,6 +960,7 @@
     return h.zona;
   }
   async function abrirSeccion(s) {
+    if (window.CFX_TARDE) await CFX_TARDE.todo();  // G227: las secciones usan CFX_TIPO y el editor de horario al tiro
     if (s === 'soporte') { if (window.CFX_AYUDA) window.CFX_AYUDA.chat(); return; }  // chat común de soporte (llega al Centro de Mando)
     if (s === 'clientes') { mostrar('clientes'); return; }
     if (s === 'verificar') { CFX_VERIFICAR.abrir({ rpc: K.rpc }); return; }

@@ -18,7 +18,7 @@ create or replace function public.tz() returns text
 language sql immutable as $$ select 'America/Santiago'::text $$;
 
 create or replace function public.db_version() returns text
-language sql immutable as $$ select '3.66'::text $$;
+language sql immutable as $$ select '3.67'::text $$;
 
 -- Lo nuevo de esta versión (llega en el push a todos al actualizar).
 create or replace function public.notas_version() returns text
@@ -1670,6 +1670,7 @@ create table if not exists public.ofertas (
   hasta        date,
   created_at   timestamptz not null default now()
 );
+create index if not exists ofertas_barberia_idx on public.ofertas (barberia_id);  -- G227: ver_barberia las pide en cada apertura
 alter table public.ofertas enable row level security;
 
 -- ---------------------------------------------------------------------
