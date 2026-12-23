@@ -12,18 +12,22 @@
   if (!K.listo) { $('cargando').textContent = 'Falta configurar el servidor.'; return; }
   try { await K.ajustes(); } catch (e) { /* usa lo guardado */ }
 
-  let R = null, header = null, timer = null;
+  let R = null, header = null, timer = null, noEsta = false;
   // G225 🏷️ El cupón que escribió al reservar no sirvió (lo deja b.js): se avisa en esta visita, una sola vez.
   let cuponNo = C.leer('cuponNo', null);
   if (cuponNo && cuponNo.token === token) C.guardar('cuponNo', null); else cuponNo = null;
 
   async function cargar() {
     // G98 ⚡ mientras espera el abono, pregunta también a Mercado Pago (solo si abrió el pago).
-    try { R = await K.rpc(!R || R.estado === 'esperando_abono' ? 'reserva_mp_revisar' : 'reserva_ver', { p_token: token }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r'); mostrar('<div class="card err">' + esc(e.message) + '</div>'); return false; }
+    try { R = await K.rpc(!R || R.estado === 'esperando_abono' ? 'reserva_mp_revisar' : 'reserva_ver', { p_token: token }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'r');
+      // G226: si ya se veía la reserva, queda como estaba (con la foto elegida); si es la primera carga, se reintenta sola.
+      if (!R) mostrar('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">📴</div><h2 style="justify-content:center">No pudimos cargar tu reserva</h2><p class="muted">' + esc(e.message) + ' Lo intentamos de nuevo solos.</p></div>');
+      return false; }
     // G213 🪶 Los botones de pago (núcleo pagos.js) se bajan solo si el negocio cobra en línea; si no cargan, queda el botón de Mercado Pago.
     if (R && R.estado === 'esperando_abono' && R.barberia && R.barberia.mp && !window.CFX_PAGOS) { await new Promise((ok) => CFX_LISTO(ok)); if (window.CFX_PUBLICA) await CFX_PUBLICA.traer('pagos').catch(() => { /* botón simple */ }); }
     if (R && R.barberia && window.Rubro) Rubro.fijar(R.barberia.rubro);  // 🌿 textos según el rubro
     if (!R) {
+      noEsta = true;
       mostrar('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">🤔</div><h2 style="justify-content:center">No encontramos esta reserva</h2>' +
         '<p class="muted">Revisa que el link esté completo.</p></div>');
       return false;
@@ -164,7 +168,7 @@
       R = await K.rpc('reserva_comprobante', { p_token: token, p_imagen: foto, p_medio: medio });
       pintar();
       scrollTo(0, 0);
-    }, '🧾 Comprobante enviado. Tu hora quedó guardada').catch(() => refrescar());
+    }, '🧾 Comprobante enviado. Tu hora quedó guardada').catch(() => refrescar());  // si no llegó a enviarse, la foto sigue ahí
     const titulo = K.t('emoji') + ' ' + (R.servicios || []).map((s) => s.nombre).join(' + ') + ' · ' + b.nombre;
     if (q('[data-g]')) q('[data-g]').href = C.googleCal(titulo, R.inicio, R.fin, b.direccion);
     if (q('[data-ics]')) q('[data-ics]').onclick = () => C.ics(titulo, R.inicio, R.fin, b.direccion);
@@ -231,11 +235,17 @@
     pintarH();
   }
 
-  async function refrescar() { if (await cargar()) pintar(); }
+  // G226: se vuelve a pintar solo si algo cambió: antes se cerraban los datos de transferencia cada 20 s y se perdía la foto elegida.
+  async function refrescar() {
+    const antes = JSON.stringify(R), estado = R.estado;
+    if (!await cargar() || JSON.stringify(R) === antes) return;
+    if (R.estado === estado && app.querySelector('[data-prev]:not(.hidden)')) return;
+    pintar();
+  }
 
-  if (!await cargar()) return;
+  while (!await cargar()) { if (noEsta) return; await new Promise((ok) => setTimeout(ok, 5000)); }
   encabezado();
   pintar();
   // Mientras espera el abono o la revisión, se actualiza sola.
-  setInterval(() => { if (!document.hidden && R && ['esperando_abono', 'en_revision'].includes(R.estado)) cargar().then((ok) => { if (ok) { const antes = app.querySelector('[data-prev]:not(.hidden)'); if (!antes) pintar(); } }); }, 20000);
+  setInterval(() => { if (!document.hidden && R && ['esperando_abono', 'en_revision'].includes(R.estado)) refrescar(); }, 20000);
 })();

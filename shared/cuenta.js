@@ -72,6 +72,7 @@
       }
       return r.datos;
     }
+    if (navigator.onLine === false) throw new Error('Sin conexión. Revisa tu internet.');  // G226: sin esperar a que se renueve la sesión
     const { data, error } = await sb.rpc(nombre, args || {});
     if (error) throw new Error(amigable(error));
     return data;
@@ -125,11 +126,23 @@
     return t || null;
   })();
 
+  // G226: con la sesión de más de 1 hora y sin internet, supabase insiste ~30 s en renovarla antes de contestar (la app quedaba en blanco)
+  // y después dice "sin sesión". Si la sesión sigue guardada y es de esta cuenta, se abre con la copia; una sesión anulada de verdad se borra sola.
+  async function sesion(copia) {
+    const guardada = () => { try { const s = JSON.parse(localStorage.getItem('barb-auth')); return s && s.user && copia && s.user.id === copia.id ? s : null; } catch (e) { return null; } };
+    const pedida = sb.auth.getSession(), plazo = navigator.onLine === false ? 0 : 4000;
+    const r = guardada() ? await Promise.race([pedida, new Promise((ok) => setTimeout(ok, plazo))]) : await pedida;
+    if (r && r.data.session) return { user: r.data.session.user };
+    const g = (!r || r.error) && guardada();
+    return g ? { user: g.user, sinRed: true } : null;
+  }
+
   async function refrescar() {
     if (!sb) return null;
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { guardarCuenta(null); return null; }
+    const s = await sesion(cuenta);
+    if (!s) { guardarCuenta(null); return null; }
     try {
+      if (s.sinRed) throw new Error('Sin conexión. Revisa tu internet.');
       const a = await rpc('mi_cuenta');
       if (!a) { guardarCuenta(null); return null; }
       a.revisado = Date.now();
@@ -137,7 +150,7 @@
       return a;
     } catch (e) {
       // Sin internet: usamos la copia guardada (máx. 3 días).
-      if (cuenta && cuenta.id === data.session.user.id && Date.now() - (cuenta.revisado || 0) < 3 * 864e5) { usarCola(cuenta); return cuenta; }
+      if (cuenta && cuenta.id === s.user.id && Date.now() - (cuenta.revisado || 0) < 3 * 864e5) { usarCola(cuenta); return cuenta; }
       throw e;
     }
   }
