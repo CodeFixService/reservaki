@@ -43,9 +43,12 @@
 <script defer fetchpriority="high" src="../shared/seguro.js"></script>
 <script defer fetchpriority="high" src="../shared/carga.js"></script>
 <script defer fetchpriority="high" src="../shared/humano.js"></script>
+<script defer fetchpriority="high" src="../shared/tarde.js" data-falta="pagos vitrina respaldo modulos"></script>
 <script>window.CFX_BARRA = { orden: ['hoy', 'agenda', '+', 'chat', 'mas'], nuevo: { texto: 'Hora', ir: 'agenda', click: '#cNueva' } }; // barra de abajo (núcleo)</script>
 </head>
 <body class="cfx-con-barra">
+<!-- G227 🚀 Cabecera con su campana ya escrita: se ve al llegar la página. Avisos.montar (avisos.js) le agrega logo y nombre. El dibujo es SVG_CAMPANA (ayuda.js), directo en el botón. -->
+<header class="top"><div class="tit"></div><button class="icono" id="bCampana" aria-label="Avisos"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button></header>
 <main>
   <section class="view" id="v-hoy"></section>
   <section class="view" id="v-agenda"></section>
@@ -71,7 +74,6 @@
 <script defer fetchpriority="high" src="../shared/agenda.js"></script>
 <script defer fetchpriority="high" src="../shared/perfil.js"></script>
 <script defer fetchpriority="high" src="../shared/dictado.js"></script>
-<script defer fetchpriority="high" src="../shared/modulos.js"></script>
 <script defer fetchpriority="high" src="../shared/comprobante.js"></script>
 <script defer fetchpriority="high" src="../shared/boleta.js"></script>
 <script defer fetchpriority="high" src="../shared/impresora.js"></script>
@@ -83,13 +85,10 @@
 <script defer fetchpriority="high" src="../shared/auto.js"></script>
 <script defer fetchpriority="high" src="../shared/fotos.js"></script>
 <script defer fetchpriority="high" src="../shared/voz.js"></script>
-<script defer fetchpriority="high" src="../shared/respaldo.js"></script>
-<script defer fetchpriority="high" src="../shared/pagos.js"></script>
 <script defer fetchpriority="high" src="../shared/verificar.js"></script>
 <script defer fetchpriority="high" src="../shared/premium.js"></script>
 <script defer fetchpriority="high" src="../shared/ayuda.js"></script>
 <script defer fetchpriority="high" src="../shared/datos.js"></script>
-<script defer fetchpriority="high" src="../shared/vitrina.js"></script>
 <script defer fetchpriority="high" src="../shared/ui.js"></script>
 <script defer fetchpriority="high" src="../shared/limpiar.js"></script>
 <script defer fetchpriority="high" src="../shared/buscar.js"></script>

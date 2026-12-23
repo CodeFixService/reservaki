@@ -957,6 +957,7 @@
     return h.zona;
   }
   async function abrirSeccion(s) {
+    if (window.CFX_TARDE) await CFX_TARDE.todo();  // G227: las secciones usan CFX_TIPO y el editor de horario al tiro
     if (s === 'soporte') { if (window.CFX_AYUDA) window.CFX_AYUDA.chat(); return; }  // chat común de soporte (llega al Centro de Mando)
     if (s === 'clientes') { mostrar('clientes'); return; }
     if (s === 'verificar') { CFX_VERIFICAR.abrir({ rpc: K.rpc }); return; }
