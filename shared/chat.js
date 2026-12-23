@@ -127,7 +127,7 @@
     let m = [];
     const quien = abierto, sigue = () => abierto === quien;  // G226: la respuesta atrasada de otro chat no se pinta en este
     const zona = () => raiz && raiz.querySelector('[data-msgs]');
-    try { m = await K.rpc('chat_mensajes', { p_other: quien }); } catch (e) { if (sigue() && zona() && !zona().childElementCount) { firma = ''; zona().innerHTML = '<p class="err">' + esc(e.message) + '</p>'; } return; }
+    try { m = await K.rpc('chat_mensajes', { p_other: quien }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); if (sigue() && zona() && !zona().childElementCount) { firma = ''; zona().innerHTML = '<p class="err">' + esc(e.message) + '</p>'; } return; }
     if (!sigue()) return;
     const nueva = JSON.stringify(m.map((x) => [x.id, x.delivered_at, x.read_at]));
     if (!forzar && nueva === firma) return;

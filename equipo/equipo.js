@@ -414,7 +414,7 @@
       try {
         const t = new Date(); const d = await K.rpc('ocupacion', { p_desde: C.sumarDias(C.fechaDe(t), -60), p_hasta: C.sumarDias(C.fechaDe(t), 120) });
         r = d.reservas.find((x) => x.id === id);
-      } catch (e) { return C.toast('⚠️ ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); return C.toast('⚠️ ' + e.message); }
     }
     if (!r || !r.detalle) return C.toast('No se encontró la hora');
     const b = barbero(r.barbero_id) || {};
