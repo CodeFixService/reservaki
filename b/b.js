@@ -21,9 +21,11 @@
   }
 
   let V, yo = null;
-  try {
-    [V] = await Promise.all([K.rpc('vista_publica', { p_codigo: codigo }), K.ajustes()]);
-  } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); mostrarApp('<div class="card err">' + esc(e.message) + '</div>'); return; }
+  for (;;) {  // G226: sin señal se reintenta sola (antes quedaba el error hasta recargar)
+    try { [V] = await Promise.all([K.rpc('vista_publica', { p_codigo: codigo }), K.ajustes()]); break; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b');
+      mostrarApp('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">📴</div><h2 style="justify-content:center">No pudimos cargar la página</h2><p class="muted">' + esc(e.message) + ' Lo intentamos de nuevo solos.</p></div>');
+      await new Promise((ok) => setTimeout(ok, 5000)); }
+  }
   if (V && window.Rubro) Rubro.fijar(V.rubro);  // 🌿 textos según el rubro de la tienda
   if (!V) {
     mostrarApp('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">🤔</div><h2 style="justify-content:center">No encontramos ' + K.t('este_negocio') + '</h2>' +
@@ -45,7 +47,7 @@
   const catsAbiertas = new Set();  // 🌿 spa: categorías que la persona abrió o cerró
   // v2.1: el link de un barbero (b/?b=código&con=<barbero>) llega con ese barbero elegido.
   let barberoSel = params.get('con') || null, fechaSel = C.hoy();
-  let datos = { reservas: [], bloqueos: [] };
+  let datos = null;  // G226: null = aún no se sabe qué horas están tomadas (no se muestran como libres)
   const servicio = (id) => V.servicios.find((s) => s.id === id);
   const barbero = (id) => V.barberos.find((b) => b.id === id);
   const reservables = () => V.barberos.filter((b) => b.reservable);
@@ -220,6 +222,7 @@
 
   function pintarSlots() {
     if (!$('tira')) return;
+    if (!datos) { $('tira').innerHTML = ''; $('slots').innerHTML = '<div class="empty"><span class="ico">📴</span>No pudimos cargar las horas. Lo intentamos de nuevo solos.</div>'; return; }
     if (!barberoSel) { $('slots').innerHTML = '<div class="empty"><span class="ico">' + K.t('emoji') + '</span>' + K.t('Todos_barberos') + ' tienen la agenda llena por ahora. Escríbele ' + K.t('al_negocio') + '.</div>'; $('tira').innerHTML = ''; return; }
     const ids = barberoSel === '*' ? reservables().map((x) => x.id) : [barberoSel];
     A.tiraDias($('tira'), { cuantos: Math.min(60, V.dias_max + 1), sel: fechaSel, info: (f) => A.llenado(ids, f, datos, horarios()), alElegir: (f) => { fechaSel = f; pintarSlots(); } });
@@ -308,5 +311,6 @@
 
   try { await cargarDatos(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'b'); C.toast('⚠️ ' + e.message, 5000); }
   pintar();
-  setInterval(() => { if (!document.hidden) cargarDatos().then(pintarSlots).catch(() => {}); }, 60000);
+  let vuelta = 0;
+  setInterval(() => { if (!document.hidden && (!datos || ++vuelta % 12 === 0)) cargarDatos().then(pintarSlots).catch(() => {}); }, 5000);  // cada 60 s; si aún no hay horas, cada 5 s
 })();

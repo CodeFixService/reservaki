@@ -91,7 +91,8 @@
     };
     if (reservaAdjunta) raiz.querySelector('[data-adj]').innerHTML = '<div class="chat-limite" style="margin-top:6px">📅 Este mensaje irá con tu hora adjunta</div>';
     await cargar(true);
-    try { limite(await K.rpc('chat_restantes', { p_other: id })); } catch (e) { /* nada */ }
+    try { const n = await K.rpc('chat_restantes', { p_other: id }); if (abierto === id) limite(n); } catch (e) { /* nada */ }
+    if (abierto !== id) return;  // ya abrió otro chat (o volvió a la lista)
     const conectado = async () => {
       try {
         const t = await K.rpc('ultima_conexion', { p_other: id });
@@ -124,7 +125,10 @@
   let firma = '';
   async function cargar(forzar) {
     let m = [];
-    try { m = await K.rpc('chat_mensajes', { p_other: abierto }); } catch (e) { return; }
+    const quien = abierto, sigue = () => abierto === quien;  // G226: la respuesta atrasada de otro chat no se pinta en este
+    const zona = () => raiz && raiz.querySelector('[data-msgs]');
+    try { m = await K.rpc('chat_mensajes', { p_other: quien }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); if (sigue() && zona() && !zona().childElementCount) { firma = ''; zona().innerHTML = '<p class="err">' + esc(e.message) + '</p>'; } return; }
+    if (!sigue()) return;
     const nueva = JSON.stringify(m.map((x) => [x.id, x.delivered_at, x.read_at]));
     if (!forzar && nueva === firma) return;
     const huboNuevoDelOtro = firma && m.length && !m[m.length - 1].mio && nueva !== firma;
@@ -174,8 +178,9 @@
       if (!await C.confirmar('Se borra toda la conversación, para los dos.', { titulo: '🗑️ Borrar chat', si: 'Borrar' })) return;
       try { await K.rpc('chat_borrar', { p_other: id }); C.toast('🗑️ Chat borrado'); h.cerrar(); history.replaceState(null, '', location.pathname + '#chat'); lista(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'chat'); C.toast('⚠️ ' + e.message); }
     };
-    h.q('[data-b]').onclick = async () => { await K.rpc('bloquear_contacto', { p_other: id, p_bloquear: true }); C.toast('Bloqueado'); h.cerrar(); };
-    h.q('[data-d]').onclick = async () => { await K.rpc('bloquear_contacto', { p_other: id, p_bloquear: false }); C.toast('Desbloqueado'); h.cerrar(); };
+    const bloq = (si) => (ev) => C.accion(ev.target, async () => { await K.rpc('bloquear_contacto', { p_other: id, p_bloquear: si }); h.cerrar(); }, si ? 'Bloqueado' : 'Desbloqueado').catch(() => {});  // G226: si falla, lo dice
+    h.q('[data-b]').onclick = bloq(true);
+    h.q('[data-d]').onclick = bloq(false);
   }
 
   global.Chat = { montar, lista, abrir, get abierto() { return abierto; } };

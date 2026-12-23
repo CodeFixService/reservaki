@@ -45,8 +45,9 @@
   const carroTotal = () => carroItems().reduce((t, s) => t + s.precio, 0);
   const horarios = () => Object.fromEntries(B.barberos.map((b) => [b.id, b.horario]));
 
-  async function cargarBarberia() { B = await K.rpc('ver_barberia'); }
-  async function cargarHoras() { try { horasMias = await K.rpc('mis_horas'); } catch (e) { /* sin red */ } }
+  let bLista = false, horasMal = '', ultVencio = 0;
+  async function cargarBarberia() { B = await K.rpc('ver_barberia'); bLista = true; }
+  async function cargarHoras() { try { horasMias = await K.rpc('mis_horas'); horasMal = ''; } catch (e) { horasMal = e.message; } }
   async function cargarDatos(forzar) {
     const desde = C.hoy(), hasta = C.sumarDias(desde, ventana());
     const clave = desde + hasta;
@@ -259,7 +260,9 @@
         const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
         x.textContent = '· faltan ' + (d ? d + ' d ' : '') + (d || h ? h + ' h ' : '') + (d ? '' : m + ' min');
       });
-      if (vencio) { clearInterval(relojTimer); setTimeout(async () => { await cargarHoras(); VISTAS[vistaActual](); }, 1500); }
+      // G226: el chat y el perfil no se vuelven a pintar (se perdía lo que estabas escribiendo) y con el reloj del celular adelantado no se pregunta sin parar.
+      if (vencio) { clearInterval(relojTimer); const espera = Math.max(1500, ultVencio + 10000 - Date.now()); ultVencio = Date.now() + espera;
+        setTimeout(async () => { await cargarHoras(); if (!['chat', 'perfil'].includes(vistaActual)) VISTAS[vistaActual](); }, espera); }
     };
     tick();
     relojTimer = setInterval(tick, 1000);
@@ -269,7 +272,7 @@
   async function agendar() {
     const el = $('v-agendar');
     el.innerHTML = '<p class="muted centro">Cargando calendario…</p>';
-    try { await cargarDatos(true); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
+    try { await Promise.all([cargarDatos(true), bLista || cargarBarberia()]); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); el.innerHTML = '<div class="card err">' + esc(e.message) + '</div>'; return; }
     if (!barberoSel || !barbero(barberoSel) || !barbero(barberoSel).reservable) {
       const fav = yo.favorito && barbero(yo.favorito) && barbero(yo.favorito).reservable ? yo.favorito : null;
       barberoSel = fav || (reservables().length > 1 ? '*' : (reservables()[0] || {}).id || null);
@@ -443,7 +446,8 @@
       }
       h.cerrar();
       carro.clear();
-      await Promise.all([cargarHoras(), cargarDatos(true), K.refrescar().then((a) => { if (a) yo = a; })]);
+      // G226: la hora YA quedó reservada: si falla refrescar la pantalla, igual se abre el pago del abono (quedan pocos minutos).
+      await Promise.all([cargarHoras(), cargarDatos(true).catch(() => { datosRango = ''; }), K.refrescar().then((a) => { if (a) yo = a; }).catch(() => {})]);
       K.despertarEnvios();
       const mia = horasMias.find((y) => y.id === r.id) || Object.assign({ barbero: x.nombre, barbero_id: x.id }, r);
       if (r.estado === 'esperando_abono') abonar(mia); else listo(mia);
@@ -591,6 +595,7 @@
   async function pintarHoras() {
     const el = $('v-horas');
     await cargarHoras();
+    if (horasMal && !horasMias.length) { el.innerHTML = '<div class="card empty"><span class="ico">📴</span>No pudimos cargar tus horas. ' + esc(horasMal) + '<div class="btns"><button class="gris full" id="bHorasOtra">🔄 Reintentar</button></div></div>'; $('bHorasOtra').onclick = (ev) => C.accion(ev.target, pintarHoras); return; }
     const ahora = new Date();
     const prox = horasMias.filter((h) => new Date(h.fin) > ahora && h.estado !== 'anulada').sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
     const hist = horasMias.filter((h) => !(new Date(h.fin) > ahora && h.estado !== 'anulada'));

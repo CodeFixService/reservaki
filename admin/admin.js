@@ -113,9 +113,9 @@
     if ($('bPush')) $('bPush').onclick = (ev) => C.accion(ev.target, async () => { await K.activarPush(); resumen(); }, '🔔 Activadas');
     $('cQrReg').onclick = qrRegistro;
     porVencer();
-    el.querySelectorAll('[data-rok]').forEach((b) => b.onclick = async () => { await K.rpc('admin_resolver_reporte', { p_id: b.dataset.rok, p_suspender: false }); resumen(); });
+    el.querySelectorAll('[data-rok]').forEach((b) => b.onclick = () => C.accion(b, async () => { await K.rpc('admin_resolver_reporte', { p_id: b.dataset.rok, p_suspender: false }); resumen(); }).catch(() => {}));  // G226: si falla, lo dice
     if (!permiso('cuentas')) el.querySelectorAll('[data-rsus]').forEach((b) => b.remove());
-    el.querySelectorAll('[data-rsus]').forEach((b) => b.onclick = async () => { if (await C.confirmar('¿Suspender la cuenta reportada?', { si: 'Suspender', peligro: true })) { await K.rpc('admin_resolver_reporte', { p_id: b.dataset.rsus, p_suspender: true }); resumen(); } });
+    el.querySelectorAll('[data-rsus]').forEach((b) => b.onclick = async () => { if (await C.confirmar('¿Suspender la cuenta reportada?', { si: 'Suspender', peligro: true })) C.accion(b, async () => { await K.rpc('admin_resolver_reporte', { p_id: b.dataset.rsus, p_suspender: true }); resumen(); }).catch(() => {}); });
     el.querySelectorAll('[data-reco]').forEach((b) => b.onclick = () => { const [bb, r] = recos[+b.dataset.reco]; enviarTip(bb, r[2]); });
   }
 
@@ -243,7 +243,7 @@
       html: (permiso('premium') ? '<button class="oro small" data-act>⭐ Activar 1 mes (pagado)</button><button class="small gris" data-dias>🎁 Regalar días</button>' : '') +
         (u.premium && permiso('eliminar') ? '<button class="small gris" data-quitar>Quitar Premium</button>' : ''),
       activar(h) {
-        if (h.q('[data-quitar]')) h.q('[data-quitar]').onclick = async () => { if (await C.confirmar('¿Quitar el Premium? Queda en Free sin perder datos.', { si: 'Quitar', peligro: true })) { await K.rpc('admin_quitar_premium', { p_user: u.id }); h.cerrar(); alTerminar(); } };
+        if (h.q('[data-quitar]')) h.q('[data-quitar]').onclick = async () => { if (await C.confirmar('¿Quitar el Premium? Queda en Free sin perder datos.', { si: 'Quitar', peligro: true })) C.accion(h.q('[data-quitar]'), async () => { await K.rpc('admin_quitar_premium', { p_user: u.id }); h.cerrar(); alTerminar(); }).catch(() => {}); };
         if (!permiso('premium')) return;
         h.q('[data-act]').onclick = (ev) => C.accion(ev.target, async () => { await K.rpc('admin_activar', { p_user: u.id, p_meses: 1, p_precio: null }); K.despertarEnvios(); h.cerrar(); alTerminar(); }, '⭐ Premium activado por 1 mes');
         h.q('[data-dias]').onclick = async () => {
@@ -275,7 +275,7 @@
     h.q('[data-chat]').onclick = () => { h.cerrar(); enviarTip(b, ''); };
     if (h.q('[data-sus]')) h.q('[data-sus]').onclick = async () => {
       if (!await C.confirmar(b.suspended ? 'Reactivar la barbería y su equipo.' : 'Nadie de esta barbería (equipo y clientes) podrá usar la app ni su link hasta que la reactives.', { si: b.suspended ? 'Reactivar' : 'Suspender', peligro: !b.suspended })) return;
-      await K.rpc('admin_suspender', { p_user: b.owner_id, p_suspender: !b.suspended }); h.cerrar(); pintarBarberias();
+      C.accion(h.q('[data-sus]'), async () => { await K.rpc('admin_suspender', { p_user: b.owner_id, p_suspender: !b.suspended }); h.cerrar(); pintarBarberias(); }).catch(() => {});
     };
     if (h.q('[data-clave]')) h.q('[data-clave]').onclick = async () => {
       if (!await C.confirmar('Se le pondrá una clave genérica nueva al dueño.', { si: 'Restablecer' })) return;
@@ -349,7 +349,7 @@
     if (plan) bp.activar(h);
     if (h.q('[data-eliminar]')) h.q('[data-eliminar]').onclick = () => eliminarCuenta({ id: u.id, nombre: u.nombre, rol: u.rol, barberia: u.barberia }, () => { h.cerrar(); pintarBarberias(); });
     if (!permiso('cuentas')) return;
-    h.q('[data-sus]').onclick = async () => { await K.rpc('admin_suspender', { p_user: u.id, p_suspender: !u.suspended }); h.cerrar(); pintarBarberias(); };
+    h.q('[data-sus]').onclick = (ev) => C.accion(ev.target, async () => { await K.rpc('admin_suspender', { p_user: u.id, p_suspender: !u.suspended }); h.cerrar(); pintarBarberias(); }).catch(() => {});
     h.q('[data-clave]').onclick = async () => {
       try { const clave = K.claveNueva(); await K.restablecerClave(u.id, clave); h.cerrar(); enviarAcceso({ nombre: u.nombre, email: u.email, telefono: u.telefono, clave, barberia: u.barberia, nuevo: false }); }
       catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); C.toast('⚠️ ' + e.message, 4500); }

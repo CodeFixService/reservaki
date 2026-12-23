@@ -416,7 +416,7 @@
       try {
         const t = new Date(); const d = await K.rpc('ocupacion', { p_desde: C.sumarDias(C.fechaDe(t), -60), p_hasta: C.sumarDias(C.fechaDe(t), 120) });
         r = d.reservas.find((x) => x.id === id);
-      } catch (e) { /* nada */ }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); return C.toast('⚠️ ' + e.message); }
     }
     if (!r || !r.detalle) return C.toast('No se encontró la hora');
     const b = barbero(r.barbero_id) || {};
@@ -473,7 +473,7 @@
         if (a === 'rechazar') { h.cerrar(); rechazar(r.id, true, () => { Avisos.actualizar(); refrescarVista(); }, r); }
         if (a === 'anular') { h.cerrar(); rechazar(r.id, false, () => { Avisos.actualizar(); refrescarVista(); }, r); }
         if (a === 'recordar') { if (!tiene('recordar_wsp')) P.upsell('Recordatorio por WhatsApp en 1 toque', 'recordatorios'); else open(C.wa(r.cliente_tel, msgRecordar(r)), '_blank'); }
-        if (a === 'devuelto') { await K.rpc('marcar_devuelto', { p_reserva: r.id }); fin('💸 Marcado como devuelto'); }
+        if (a === 'devuelto') { btn.disabled = true; try { await K.rpc('marcar_devuelto', { p_reserva: r.id }); } finally { btn.disabled = false; } fin('💸 Marcado como devuelto'); }
         if (a === 'comp') verComprobante(r.id);
         if (a === 'chat') { h.cerrar(); mostrar('chat'); Chat.abrir(r.cliente_id, { nombre: r.cliente, avatar: r.cliente_avatar, rol: 'client' }, r.id); }
         if (a === 'novino') {
@@ -805,14 +805,15 @@
     if (h.q('[data-bolsii]')) {
       K.rpc('bar_caja_boleta_ver', { p_id: k.id }).then((b) => { if (b && b.folio) { h.q('[data-bolsii]').textContent = '🧾 Boleta N° ' + b.folio; h.q('[data-bolv]').textContent = 'Ya tiene boleta: va en el comprobante.'; } }).catch(() => {});
       h.q('[data-bolsii]').onclick = async (ev) => {
+        const bt = ev.currentTarget;  // G226: después de un await ya es null y la boleta no salía
         const E = await CFX_BOLETA.estado(K.rpc);
         if (!E.conectado) { if (await CFX_DIALOGO.confirmar('Para dar boleta SII, primero completa los datos de tu empresa en Más → 🧾 Boleta SII. ¿Ir ahora?')) abrirSeccion('boleta'); return; }
-        ev.currentTarget.disabled = true;
+        bt.disabled = true;
         try { const x = await CFX_BOLETA.emitir(K.rpc, 'bar_caja_boleta', { p_id: k.id }, { monto: C.plata(k.monto + (k.propina || 0)) });
           if (x && x.ok) { h.q('[data-bolsii]').textContent = '🧾 Boleta N° ' + x.folio; h.q('[data-bolv]').textContent = '✅ Boleta lista: va en el comprobante.'; C.toast('🧾 Boleta N° ' + x.folio); }
           else if (x) C.toast('⚠️ ' + x.error); }
         catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); C.toast(e.message); }
-        ev.currentTarget.disabled = false;
+        bt.disabled = false;
       };
     }
     let medio = k ? k.medio : 'efectivo';
@@ -853,7 +854,7 @@
     };
     if (h.q('[data-del]')) h.q('[data-del]').onclick = async () => {
       if (!await C.confirmar('¿Borrar este movimiento de la caja?' + (k.vuelve ? ' Vuelve' + (k.vuelve > 1 ? 'n ' + k.vuelve : ' 1') + ' al stock.' : ''), { si: 'Borrar', peligro: true })) return;
-      await K.rpc('borrar_corte', { p_id: k.id }); h.cerrar(); caja();
+      C.accion(h.q('[data-del]'), async () => { await K.rpc('borrar_corte', { p_id: k.id }); h.cerrar(); caja(); }).catch(() => {});  // G226: si falla, lo dice
     };
   }
 
@@ -1339,7 +1340,7 @@
     }, '✅ Servicio guardado');
     if (h.q('[data-del]')) h.q('[data-del]').onclick = async () => {
       if (!await C.confirmar('¿Borrar "' + s.nombre + '"? Las horas ya agendadas no cambian.', { si: 'Borrar', peligro: true })) return;
-      await K.rpc('borrar_servicio', { p_id: s.id }); h.cerrar(); secServicios();
+      C.accion(h.q('[data-del]'), async () => { await K.rpc('borrar_servicio', { p_id: s.id }); h.cerrar(); secServicios(); }).catch(() => {});
     };
   }
 
@@ -1379,7 +1380,7 @@
       K.despertarEnvios();
       h.cerrar(); secOfertas();
     }, o ? '✅ Guardada' : '📣 Oferta publicada');
-    if (h.q('[data-del]')) h.q('[data-del]').onclick = async () => { if (await C.confirmar('¿Borrar la oferta?', { si: 'Borrar', peligro: true })) { await K.rpc('borrar_oferta', { p_id: o.id }); h.cerrar(); secOfertas(); } };
+    if (h.q('[data-del]')) h.q('[data-del]').onclick = async () => { if (await C.confirmar('¿Borrar la oferta?', { si: 'Borrar', peligro: true })) C.accion(h.q('[data-del]'), async () => { await K.rpc('borrar_oferta', { p_id: o.id }); h.cerrar(); secOfertas(); }).catch(() => {}); };
   }
 
   /* ----- Estadísticas ----- */
@@ -1556,6 +1557,7 @@
       '<div class="btns"><button class="grande full" data-ok>Guardar</button></div>');
     h.q('[data-ok]').onclick = (ev) => C.accion(ev.target, async () => {
       const p = { id: x ? x.id : '', nombre: h.q('[data-n]').value, precio: h.q('[data-p]').value, stock: h.q('[data-s]').value };
+      if (x && +p.stock === +x.stock) delete p.stock;  // G226: sin tocarlo no se manda: no pisa lo que se vendió mientras editabas
       if (x) p.activo = h.q('[data-a]').checked;
       await K.rpc('producto_guardar', { p });
       h.cerrar(); secProductos();
