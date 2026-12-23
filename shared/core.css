@@ -413,6 +413,7 @@ ul.feat li::before { content: '⭐'; margin-right: 8px; }
 /* ---------- Tour ---------- */
 .tour { text-align: center; }
 .tour .paso-ico { font-size: 60px; margin: 6px 0; }
+.tour .paso-ico { padding-left: 34px; } /* la ✕ flota a la derecha: así el ícono queda al centro */
 .tour .puntos { display: flex; gap: 6px; justify-content: center; margin: 14px 0; }
 .tour .puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .tour .puntos i.on { background: var(--brand); width: 22px; border-radius: 9px; }
@@ -493,3 +494,93 @@ details.cat-serv .serv { background: transparent; }
 /* 🌿 Spa: gift cards destacadas en /b/ */
 .card.regalo { background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 16%, var(--card)), var(--card)); border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
 .card.regalo h2 { margin-top: 0; }
+
+/* ===== G228 📐 Todo cuadradito (medido con centromando/pruebas/alineado.js). Solo aspecto. ===== */
+/* Letra de color: legible en claro y oscuro (variables de tema.css; las páginas sin tema.css siguen con el color de siempre). El dorado y los colores de los botones no cambian. */
+:root { --cfx-marca-osc: 76%; }
+a { color: var(--cfx-marca-tx, color-mix(in srgb, var(--brand) 76%, var(--text))); }
+:is(button, .btn).alt, .hora-card .fecha, .hora-card .cuenta-reg, .tl .cab.hoy, .mes .d.hoy { color: var(--cfx-marca-tx, var(--brand)); }
+:is(button, .btn).danger, .err, .pill.bad, .est.no_vino { color: var(--cfx-mal-tx, var(--bad)); }
+.pill.ok, .est:is(.agendada, .confirmada), .slot.libre, .pasos-reserva div.hecho { color: var(--cfx-ok-tx, var(--ok)); }
+.pill.warn, .est:is(.esperando_abono, .por_aprobar, .en_revision), .slot.consultar { color: var(--cfx-aviso-tx, var(--warn)); }
+label .opc { opacity: 1; }
+.dia.on :is(small, i), .burbuja .meta { opacity: 1; }
+.mes .d.pasado { opacity: .7; } .mes .d.cerrado { opacity: .6; }
+.slot.ocupado:disabled { opacity: .8; }
+.tl .bloque.atendida { background: #6b6b74; }
+.tl .bloque:is(.por_aprobar, .en_revision) { color: #2b1800; }
+/* Ícono de color sobre un botón pintado: del color de la letra (el ✅ verde no se veía en "Aprobar"). */
+:is(.btns, li, .flex) > :is(button, .btn):not(.alt, .gris, .danger, .oro) > .ic-e { color: inherit; }
+/* Título de tarjeta: ícono y texto a 8 px y en la misma línea. */
+:is(.card, .panel) h2 > .ic-e:first-child { margin-right: 0; }
+.card h2:has(> .ic-e:first-child):not(:has(> .pill, > .grow)) { flex-wrap: nowrap; }
+#cajaCaja > h3 { font-size: 16px; }
+/* Foto o logo con ícono: centrado en su cuadro. */
+:is(.av, .foto, .paso-ico) > .ic-e { margin: 0; }
+/* Tarjeta: lo último termina en el relleno, sin hueco extra abajo; "Caja" separada del botón de arriba. */
+.card > p:last-child { margin-bottom: 0; }
+.btns + .card { margin-top: 14px; }
+/* Precio y botones de cada servicio: aire entre los dos, ↑ y ✏️ parejos y de 40 px. */
+.serv .precio-s { white-space: nowrap; }
+.serv .precio-s + button { margin-top: 4px; }
+.serv .orden { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.serv .orden > button { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+/* Montos: nunca partidos. En el celular angosto, dos cifras por fila y la que sobra, a todo el ancho. */
+.resumen-carro > div > :last-child, .stats b { white-space: nowrap; }
+.resumen-carro > div > :last-child { flex: none; }
+@media (max-width: 480px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .btns:has(> :nth-child(2 of :not(.hidden, [hidden], input, label))):not(:has(> .check)) > :is(button, .btn) { flex-grow: 1; }
+}
+/* Un solo botón en su fila bajo los datos: del ancho de los de abajo. */
+@media (max-width: 480px) { .panel .btns > [data-g]:only-child, .card > .btns:only-child > :only-child { flex-grow: 1; } }
+@media (max-width: 360px) { .serv { gap: 10px; } .serv .foto { width: 44px; height: 44px; } .stats b { font-size: 19px; } .stats .card { padding: 12px; } }
+/* Horario: los días sin partir ("Miércol-es"). */
+.tabla td:first-child:not(:only-child) { white-space: nowrap; }
+.tabla td + td { white-space: normal; }
+.cuenta-reg { display: inline-block; white-space: nowrap; }
+/* Lo primero de una hoja parte junto al borde, igual con tarjeta o con texto; aire entre la fecha y sus datos. */
+.cfx-hm-zona > p:first-child { margin-top: 0; }
+.hora-card + .det-fila { margin-top: 8px; }
+/* Las 5 estrellas caben en 320 px. */
+.estrellas.grande { max-width: 100%; }
+.estrellas.grande button { flex: 0 1 auto; min-width: 0; width: 48px; padding: 0; }
+/* Casillas pegadas al borde como los campos; la aclaración sigue al texto en vez de hacer otra columna. */
+input[type=checkbox], input[type=radio] { margin: 0; min-width: 20px; }
+.check:has(> :is(.opc, .muted)) { display: block; position: relative; padding-left: 30px; min-height: 22px; }
+.check:has(> :is(.opc, .muted)) > input { position: absolute; left: 0; top: 1px; }
+/* Fecha y hora de la altura de los demás campos y sin cortarse en 320 px. */
+.row :is(input[type=date], input[type=time]) { height: 50px; }
+@media (max-width: 360px) { .row :is(input[type=date], input[type=time]) { padding-inline: 8px; font-size: 15px; } }
+/* Dos campos en fila con títulos de distinto largo: los campos quedan a la misma altura. */
+.row:has(> div > label) { align-items: flex-end; }
+/* 🔒 Premium: la etiqueta no tapa el texto y lo bloqueado tiene su propio marco. */
+.card.plata > p:first-child, label.check.plata { padding-right: 96px; }
+.card.plata:has(> .stats:first-child) { padding-top: 42px; }
+.panel :is(div, label).plata:not(.card) { margin-top: 12px; padding: 10px 12px; border-radius: 12px; }
+.panel label.check.plata { padding-right: 96px; }
+.panel div.plata:not(.card) > label:first-child { margin-top: 0; padding-right: 88px; min-height: 24px; }
+/* Pestañas de vista: 40 px para el dedo sin cambiar cómo se ven. */
+.seg button { position: relative; }
+.seg button::before { content: ''; position: absolute; inset: -4px 0; }
+.dictado > div > button { width: 50px; height: 50px; min-height: 0; padding: 0; flex: none; }
+/* Mes: todos los días de una semana de la misma altura. */
+@media (max-width: 700px) { .mes .d { aspect-ratio: auto; min-height: 54px; align-self: stretch; } }
+/* Datos de la ficha: el nombre del dato en una línea. */
+.det-fila:has(> b) > span:first-child { flex: none; max-width: 60%; }
+.det-fila > input { flex: none; }
+.det-fila > b { min-width: 0; overflow-wrap: anywhere; }
+/* Ventajas del registro: la 2.ª línea calza con el texto, no con el ícono. */
+.ventajas > li { padding-left: 24px; }
+.ventajas > li > .ic-e:first-child { margin-left: -24px; width: 17px; margin-right: 7px; }
+/* Horas de hoy en el celular angosto: el estado baja a su línea en vez de partir el nombre letra a letra. */
+@media (max-width: 420px) { .list > li.tap:has(> .est) { flex-wrap: wrap; row-gap: 4px; } .list > li.tap:has(> .est) > .grow { flex-basis: 150px; } .list > li.tap > .est { margin-left: 64px; } }
+/* El mensaje se escribe a la vista, no detrás de la barra de abajo */
+@media (max-width: 899px) { .chat-wrap { height: calc(100dvh - 266px); min-height: 240px; } }
+@media (max-width: 360px) { .chat-wrap { height: calc(100dvh - 304px); } }
+.chat-input > button { flex: none; min-width: 44px; }
+/* Cifras: si un título ocupa dos líneas, los números de la fila siguen a la misma altura. */
+.stats { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+@media (max-width: 480px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stats > .card:has(> small + b):not(:has(> :nth-child(3))) { display: flex; flex-direction: column; justify-content: space-between; }

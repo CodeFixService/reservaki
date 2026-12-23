@@ -310,7 +310,7 @@
         const borroso = (v) => x.bloqueado ? '<span class="borroso">$123.456</span>' : C.plata(v);
         z.innerHTML = '<div class="card tap' + (x.bloqueado ? ' oro-marco' : '') + '" data-ir-res><h2>📈 Tu mes hasta hoy <span class="grow"></span>' + (x.bloqueado ? '<span class="pill oro">🔒 Premium</span>' : '<span>›</span>') + '</h2>' +
           '<div class="stats" style="margin:0"><div class="card"><small>Ganaste</small><b>' + borroso(x.ventas) + '</b></div><div class="card"><small>' + K.t('Cortes') + '</small><b>' + x.cortes + '</b></div>' +
-          '<div class="card"><small>Clientes nuevos</small><b>' + x.nuevos + '</b></div><div class="card"><small>No vinieron</small><b style="color:var(--bad)">' + x.no_vino + '</b></div></div>' +
+          '<div class="card"><small>Clientes nuevos</small><b>' + x.nuevos + '</b></div><div class="card"><small>No vinieron</small><b style="color:var(--cfx-mal-tx,var(--bad))">' + x.no_vino + '</b></div></div>' +
           (x.bloqueado ? '<p class="muted chico" style="margin-bottom:0">Con Premium ves cuánto ganaste, tu mejor día, lo que perdiste por los que no vinieron y te llega el resumen cada mes.</p>' : '') + '</div>';
         z.querySelector('[data-ir-res]').onclick = () => { if (x.bloqueado) P.upsell('Resumen del mes con tus ganancias'); else { mostrar('mas'); abrirSeccion('resumen'); } };
       }).catch(() => {});
@@ -1408,7 +1408,7 @@
     const com = bar().comision;
     const pl = dueno();
     $('estZona').innerHTML = '<div class="stats">' + (pl ? '<div class="card"><small>Ventas</small><b>' + C.plata(tot('ventas')) + '</b></div>' : '') + '<div class="card"><small>Atendidas</small><b>' + tot('atendidas') + '</b></div>' +
-      '<div class="card"><small>No vino</small><b style="color:var(--bad)">' + tot('no_vino') + '</b></div>' + (pl ? '<div class="card"><small>Abonos</small><b>' + C.plata(tot('abonos')) + '</b></div>' : '') + '</div>' +
+      '<div class="card"><small>No vino</small><b style="color:var(--cfx-mal-tx,var(--bad))">' + tot('no_vino') + '</b></div>' + (pl ? '<div class="card"><small>Abonos</small><b>' + C.plata(tot('abonos')) + '</b></div>' : '') + '</div>' +
       '<div class="card"><h2>' + K.t('emoji') + ' Por ' + K.t('barbero') + '</h2><div class="scroll-x"><table class="tabla"><tr><th>' + K.t('Barbero') + '</th><th class="n">' + K.t('Cortes') + '</th><th class="n">No vino</th>' + (pl ? '<th class="n">Ventas</th><th class="n">Su parte</th>' : '') + '</tr>' +
       e.por_barbero.map((b) => '<tr><td>' + esc(b.nombre) + '</td><td class="n">' + b.atendidas + '</td><td class="n">' + b.no_vino + '</td>' +
         (pl ? '<td class="n">' + C.plata(b.ventas) + '</td><td class="n">' + C.plata(b.id === bar().owner_id ? b.ventas : Math.round((b.ventas - b.propinas) * com / 100) + +b.propinas) + '</td>' : '') + '</tr>').join('') + '</table></div></div>' +
@@ -1536,7 +1536,7 @@
     if (!$('prZona')) return;
     const stockP = (x) => (x.stock <= 0 ? 'agotado' : x.stock <= 2 ? 'bajo' : 'ok');
     $('prZona').innerHTML = l.length ? '<div id="fxProd"></div><ul class="list" id="lProd">' + l.map((x) => '<li data-p="' + x.id + '"' + fxA({ stock: stockP(x), vis: x.activo ? 'si' : 'no', nombre: x.nombre, precio: x.precio || 0, barato: x.precio || 0 }) + (x.activo ? '' : ' style="opacity:.55"') + '><div class="grow"><b>' + esc(x.nombre) + '</b><div class="sub muted">' +
-      (x.precio != null ? C.plata(x.precio) + ' · ' : '') + (x.stock <= 2 ? '<span style="color:var(--bad)">⚠️ quedan ' + x.stock + '</span>' : 'Stock: ' + x.stock) + (x.activo ? '' : ' · oculto') + '</div></div>' +
+      (x.precio != null ? C.plata(x.precio) + ' · ' : '') + (x.stock <= 2 ? '<span style="color:var(--cfx-mal-tx,var(--bad))">⚠️ quedan ' + x.stock + '</span>' : 'Stock: ' + x.stock) + (x.activo ? '' : ' · oculto') + '</div></div>' +
       (x.activo ? '<button class="small" data-v="' + x.id + '"' + (x.stock > 0 ? '' : ' disabled') + '>Vender</button>' : '') + (dueno() ? '<button class="small gris" data-e="' + x.id + '">Editar</button>' : '') + '</li>').join('') + '</ul>'
       : '<div class="card centro"><p>Aún no hay productos.</p></div>';
     fxMontar($('fxProd'), $('lProd'), 'li[data-p]', { buscar: 'Buscar producto…', clave: 'bb-productos', vacio: 'Ningún producto coincide',
@@ -1647,8 +1647,8 @@
     let l = [];
     try { l = await K.rpc('membresia_lista'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'equipo'); if ($('mbZona')) $('mbZona').innerHTML = '<p class="err">' + esc(e.message) + '</p>'; return; }
     if (!$('mbZona')) return;
-    $('mbZona').innerHTML = l.length ? '<ul class="list">' + l.map((m) => '<li' + (m.vigente ? '' : ' style="opacity:.65"') + '><div class="grow"><b>' + esc(m.nombre) + '</b><div class="sub muted">' +
-      (m.vigente ? 'Quedan <b>' + m.quedan + '</b> de ' + m.cortes + (K.rubro === 'spa' ? ' sesiones' : '') + ' este mes · hasta ' + P.fechaCorta(m.hasta) : '<span style="color:var(--bad)">' + (m.activa ? 'Vencida: cobra el mes' : 'Pausada') + '</span>') + autoTxt(m) + '</div></div>' +
+    $('mbZona').innerHTML = l.length ? '<ul class="list">' + l.map((m) => '<li' + (m.vigente ? '' : ' style="opacity:.85"') + '><div class="grow"><b>' + esc(m.nombre) + '</b><div class="sub muted">' +
+      (m.vigente ? 'Quedan <b>' + m.quedan + '</b> de ' + m.cortes + (K.rubro === 'spa' ? ' sesiones' : '') + ' este mes · hasta ' + P.fechaCorta(m.hasta) : '<span style="color:var(--cfx-mal-tx,var(--bad))">' + (m.activa ? 'Vencida: cobra el mes' : 'Pausada') + '</span>') + autoTxt(m) + '</div></div>' +
       (m.vigente && m.quedan ? '<button class="small" data-u="' + m.id + '">' + K.t('tijera') + ' Usar</button>' : '') + (dueno() ? '<button class="small gris" data-e="' + m.id + '">' + (m.vigente ? 'Editar' : '💵 Cobrar') + '</button>' : '') + '</li>').join('') + '</ul>'
       : '<div class="card centro"><p>Aún no hay membresías.</p>' + (dueno() ? '<p class="muted chico">Ofrécela a tus clientes fijos: ellos ahorran y tú aseguras la plata del mes.</p>' : '') + '</div>';
     $('mbZona').querySelectorAll('[data-u]').forEach((b) => b.onclick = async () => {
@@ -1662,7 +1662,7 @@
   // G109 ⚡ el cliente la paga solo con tarjeta (suscripción de MP con el MP de la barbería).
   function autoTxt(m) {
     const a = m && m.auto;
-    return !a ? '' : a.estado === 'activa' ? '<div class="chico" style="color:var(--ok)">⚡ Se paga sola con tarjeta</div>'
+    return !a ? '' : a.estado === 'activa' ? '<div class="chico" style="color:var(--cfx-ok-tx,var(--ok))">⚡ Se paga sola con tarjeta</div>'
       : a.estado === 'pausada' ? '<div class="chico">⏸️ Pago automático pausado</div>' : '<div class="chico">⏳ Falta que autorice su tarjeta</div>';
   }
   async function editarMembresia(m) {
@@ -1905,7 +1905,7 @@
     $('resZona').innerHTML = '<div class="card' + (bl ? ' plata" id="upRes' : '') + '"><div class="stats" style="margin:0">' +
       '<div class="card"><small>💵 Ganaste</small><b>' + plata(x.ventas) + '</b>' + (dif !== null ? '<small>' + (dif >= 0 ? '↑' : '↓') + Math.abs(dif) + '% vs mes anterior</small>' : '') + '</div>' +
       '<div class="card"><small>' + K.t('tijera') + ' ' + K.t('Cortes') + '</small><b>' + x.cortes + '</b></div><div class="card"><small>👥 Clientes</small><b>' + x.clientes + '</b><small>' + x.nuevos + ' nuevos</small></div>' +
-      '<div class="card"><small>🚫 No vinieron</small><b style="color:var(--bad)">' + x.no_vino + '</b><small>perdiste ' + plata(x.perdido_no_vino) + '</small></div>' +
+      '<div class="card"><small>🚫 No vinieron</small><b style="color:var(--cfx-mal-tx,var(--bad))">' + x.no_vino + '</b><small>perdiste ' + plata(x.perdido_no_vino) + '</small></div>' +
       '<div class="card"><small>💳 Abonos</small><b>' + plata(x.abonos) + '</b></div><div class="card"><small>👋 No vuelven</small><b>' + (x.sin_volver || 0) + '</b></div></div>' +
       '<ul class="list" style="margin-top:10px"><li><span class="grow">📆 Mejor día</span><b>' + (x.mejor_dia ? C.DIAS_LARGO[x.mejor_dia - 1] : '—') + '</b></li>' +
       '<li><span class="grow">' + K.t('emoji') + ' ' + K.t('Barbero') + ' con más ' + K.t('cortes') + '</span><b>' + txt(x.mejor_barbero) + '</b></li><li><span class="grow">' + K.t('tijera') + ' Servicio estrella</span><b>' + txt(x.servicio_top) + '</b></li></ul>' +
