@@ -235,7 +235,7 @@
       { k: 'tour', ico: '🧭', t: 'Ver el recorrido', grupo: 'Cuenta y ayuda', accion: () => opts.tour && opts.tour(true) },
       { k: 'terminos', ico: '📄', t: 'Términos y privacidad', grupo: 'Cuenta y ayuda', ir: C.raiz() + 'legal.html' }
     ];
-    if (global.CFX_MENU) global.CFX_MENU.montar(q('[data-menu]'), items, { perfil: { alGuardar: async () => { if (opts.alGuardar) await opts.alGuardar(); } } });
+    if (global.CFX_MENU) global.CFX_MENU.montar(q('[data-menu]'), items, { ia: esCliente ? false : undefined, perfil: { alGuardar: async () => { if (opts.alGuardar) await opts.alGuardar(); } } });
   }
 
   /* ---------- Recorrido inicial ---------- */

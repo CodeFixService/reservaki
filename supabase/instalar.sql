@@ -17906,7 +17906,7 @@ create or replace function public.reserva_cupon(p_token text, p_codigo text) ret
 language plpgsql security definer set search_path = '' as $$
 declare r public.reservas; o uuid; pct int; d int;
 begin
-  select * into r from public.reservas where token = p_token and coalesce(p_token, '') <> '';
+  select * into r from public.reservas where token = p_token and coalesce(p_token, '') <> '' for update;
   if r.id is null then raise exception 'Reserva no encontrada'; end if;
   if r.cupon is not null then raise exception 'Esta reserva ya tiene el cupón %', r.cupon; end if;
   if r.estado not in ('esperando_abono', 'en_revision', 'por_aprobar', 'agendada', 'confirmada') or r.inicio < now() then
@@ -17919,7 +17919,16 @@ begin
   d := round(r.total * pct / 100.0)::int;
   update public.reservas set cupon = public.cfx_desc_codigo(p_codigo), descuento = d, total = greatest(0, total - d) where id = r.id returning * into r;
   perform public.cfx_desc_usar(o, p_codigo);
-  return jsonb_build_object('pct', pct, 'descuento', d, 'total', r.total);
+  -- G225: el abono nunca es mayor que lo que queda por pagar. Lo que ya se pagó por link o transferencia no se toca (ni los servicios "a consultar", que van en $0).
+  if r.total > 0 and r.abono > r.total then
+    if r.estado = 'esperando_abono' and r.mp_desde is null then
+      update public.reservas set abono = total where id = r.id returning * into r;
+    elsif r.pagado_con = 'saldo' and r.cliente_id is not null then  -- pagó con su saldo a favor: se le devuelve lo que sobra
+      update public.profiles set saldo = saldo + (r.abono - r.total) where id = r.cliente_id;
+      update public.reservas set abono = total where id = r.id returning * into r;
+    end if;
+  end if;
+  return jsonb_build_object('pct', pct, 'descuento', d, 'total', r.total, 'abono', r.abono, 'estado', r.estado);
 end $$;
 revoke all on function public.reserva_cupon(text, text) from public;
 grant execute on function public.reserva_cupon(text, text) to anon, authenticated;

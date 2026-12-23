@@ -438,7 +438,7 @@
       const r = await K.rpc('reservar', { p_barbero: x.id, p_inicio: slot.t.toISOString(), p_servicios: [...carro] });
       const cup = h.q('[data-cupon]') && h.q('[data-cupon]').value.trim();  // G205 e 🏷️ cupón: rebaja el total de la hora ya creada
       if (cup && r.token) {
-        try { const c = await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }); r.total = c.total; C.toast('🏷️ Cupón aplicado: −' + c.pct + '%'); }
+        try { const c = await K.rpc('reserva_cupon', { p_token: r.token, p_codigo: cup }); Object.assign(r, { total: c.total }, c.estado ? { abono: c.abono, estado: c.estado } : {}); C.toast('🏷️ Cupón aplicado: −' + c.pct + '%'); }
         catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cliente'); C.toast('🏷️ ' + e.message); }
       }
       h.cerrar();
