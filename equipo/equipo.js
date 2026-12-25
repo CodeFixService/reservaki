@@ -30,7 +30,7 @@
   const tiene = (k) => K.barberiaTiene(k);
   const MOD53 = { portafolio: ['portafolio', 'Portafolio'], redes: ['agenda_redes', 'Reservas por WhatsApp e Instagram'], productos: ['productos', 'Productos y stock'],
     giftcards: ['giftcards', 'Gift cards'], membresias: ['membresia', 'Membresía'], cupones: ['cupones', 'Cupones'], encargos: ['encargos', 'Encargos con abono'], garantias: ['garantias', 'Garantías'], ficha: ['ficha', 'Ficha técnica'] };  // G205 e: + 🏷️ · G209 c: + 📦
-  // G215 🔒: en el ☰ Más del dueño, lo que no tiene encendido va con candado a la pestaña "Apagados"; al encenderlo vuelve solo a su categoría.
+  // G215 🔒: en el ☰ Más del dueño, lo que no tiene encendido no sale (G229): si se vende está en 🛒 Adquirir módulos; al encenderlo aparece solo en su categoría.
   // Los del núcleo (promo, estudio, compras recurrentes) no vienen en la cuenta: se preguntan una vez con cfx_modulos (sin respuesta = no se marca nada).
   let MODS = null;
   const cargarMods = async () => { MODS = await K.rpc('cfx_modulos').catch(() => null); if ($('v-mas').querySelector('.cfx-aj-w')) mas(); };
@@ -863,7 +863,7 @@
     const el = $('v-mas');
     const items = dueno() ? [
       ['negocio', '🏪', 'Perfil ' + K.t('del_negocio'), 'Logo, datos, colores'],
-      ['negocios', '🔀', 'Mis negocios', (yo.negocios || []).length > 1 ? 'Cambia entre tu barbería y tu spa' : 'Abre también tu ' + (K.rubro === 'spa' ? 'barbería' : 'spa') + ' con este correo'],
+      ...((yo.negocios || []).length < 2 && !tiene('otro_negocio') ? [] : [['negocios', '🔀', 'Mis negocios', (yo.negocios || []).length > 1 ? 'Cambia entre tu barbería y tu spa' : 'Abre también tu ' + (K.rubro === 'spa' ? 'barbería' : 'spa') + ' con este correo']]),  // G229: con un solo negocio y sin el módulo no sale
       ...(window.CodeFixVitrina && CodeFixVitrina.redes ? [['misredes', '📱', 'Mis redes', 'Instagram, TikTok… con ícono en tu link']] : []),  // G141 a (núcleo)
       ['horario', '🕐', 'Horario', 'Lunes a domingo y bloqueos'],
       ['tiempos', '⏱️', 'Mis tiempos', 'Cuánto dura cada ' + K.t('corte') + ' y tu descanso'],
@@ -878,7 +878,7 @@
       ['volver', '👋', 'Clientes que no vuelven', 'Recupéralos con una oferta'],
       ['calificaciones', '⭐', 'Calificaciones', bar().calificacion && bar().calificacion.total ? bar().calificacion.promedio + ' ★ (' + bar().calificacion.total + ')' : 'Lo que dicen tus clientes'],
       ['enlace', '🔗', 'Enlace y QR', 'Para que tus clientes reserven'],
-      // G53b 🧩 módulos nuevos (sin el módulo abren la demo ▶️)
+      // G53b 🧩 módulos nuevos (sin el módulo no salen: G229)
       ['portafolio', '🖼️', 'Portafolio', 'Fotos de tus ' + K.t('cortes') + ' en tu link'],
       ['redes', '🤖', 'WhatsApp e Instagram', 'Respuestas listas para reservar'],
       ['productos', '🛍️', 'Productos y stock', 'Vende pomadas en la caja'],
@@ -894,7 +894,7 @@
       ...(window.CFX_RECURRENTE && dueno() ? [['recurrentes', '🔁', 'Compras recurrentes', 'Lo que tu cliente compra fijo: se avisa y se cobra solo']] : []),  // G162 (núcleo)
       ['invitar', '🤝', 'Invita ' + K.t('un_negocio'), K.regla('dias_referido') ? 'Gana ' + K.regla('dias_referido') + ' días de Premium' : 'Comparte la app'],
       ['plan', '💎', 'Mi plan', premium() ? '⭐ Premium' : 'Free · Hazte Premium'],
-      ...(bar().modulos ? [['modulos', '🧩', 'Módulos', premium() ? 'Incluidos + nuevos con -20%' : 'Activa solo lo que necesitas']] : []),
+      ...(bar().modulos ? [['modulos', '🛒', 'Adquirir módulos', 'Combos y módulos sueltos']] : []),
       ['respaldo', '💾', 'Respaldo', 'Descarga todo en Excel'],
       ['verificar', '🪪', 'Verificar identidad', 'Tus clientes confían más'],
       ['perfil', '👤', 'Mi cuenta', 'Foto, clave, notificaciones'],
@@ -925,7 +925,7 @@
     const L = items.filter((i) => i[0] !== 'perfil' && i[0] !== 'soporte').map((i, n) => [i, n]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map((x) => x[0]).map((i) => ({ k: K2[i[0]] || i[0], ico: i[1], t: i[2], d: i[3], grupo: G[i[0]] || 'Tu trabajo', accion: () => abrirSeccion(i[0]), ...candado(i[0]) }))
       .concat([{ k: 'tour', ico: '🧭', t: 'Ver el recorrido', grupo: 'Cuenta y ayuda', accion: () => P.tour(pasos(), true) }]);
     if (!el.querySelector('.cfx-aj-w')) el.innerHTML = '';
-    window.CFX_MENU.montar(el, L, { perfil: { alGuardar: () => { yo = K.cuenta; } }, categorias: true, pro: dueno() ? undefined : false, nombres: { negocio: K.t('Tu_negocio') } });  // G207 🗂️ categorías universales
+    window.CFX_MENU.montar(el, L, { perfil: { alGuardar: () => { yo = K.cuenta; } }, categorias: true, pro: dueno() ? undefined : false });  // G229 🗂️ 3 categorías universales
   }
   // Respaldo de la barbería en Excel (núcleo: respaldo.js).
   function secRespaldo() {
@@ -937,9 +937,9 @@
   }
   // G39/G53 🧩 Módulos sueltos (núcleo: modulos.js). Premium trae incluidos recordatorios, sellos y campañas; los nuevos con -20 %.
   function secModulos() {
-    const z = seccion('🧩 Módulos');
-    z.innerHTML = '<p class="muted">' + (premium() ? 'Tu Premium ya trae algunos (✅). Los demás te salen 20% más baratos.'
-      : 'Activa solo la función que necesitas, sin pasarte a Premium.') + ' Toca ▶️ Probar para ver cómo funciona.</p><div id="modZona"></div>';
+    const z = seccion('🛒 Adquirir módulos');
+    z.innerHTML = '<p class="muted">' + (premium() ? 'Tu Premium ya trae algunos (✅).'
+      : 'Elige un combo o activa solo la función que necesitas.') + ' Toca ▶️ Ver demo para ver cómo funciona.</p><div id="modZona"></div>';
     CFX_MODULOS_TIENDA.montar($('modZona'), { rpc: K.rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) }).cargar();
   }
   // 🧾 G37: comprobante de un corte de la caja (núcleo: comprobante.js). Logo de la barbería; sin RUT sale igual (G31).
@@ -988,7 +988,7 @@
           .concat(((await K.rpc('productos_lista').catch(() => [])) || []).filter((x) => x.activo && x.precio != null).map((x) => ({ clave: 'p:' + x.id, nombre: x.nombre, precio: x.precio, tipo: 'producto' }))) }),
       milink: () => P.compartir({ el: seccion('🔳 Mi link y QR'), link: K.linkBarberia(bar().codigo, yo.id), archivo: 'qr-' + primerNombre(yo.nombre),
         texto: 'Con este link o QR tus clientes reservan <b>directo contigo</b> en ' + esc(bar().nombre) + ' (sin cuenta o con su cuenta).',
-        mensaje: K.t('emoji') + ' Reserva tu hora conmigo en ' + bar().nombre, redes: { rpc: K.rpc, persona: true } }), plan: () => P.plan(seccion('💎 Mi plan')),
+        mensaje: K.t('emoji') + ' Reserva tu hora conmigo en ' + bar().nombre, redes: { rpc: K.rpc, persona: true } }), plan: () => P.plan(seccion('💎 Mi plan'), bar().modulos ? () => abrirSeccion('modulos') : null),
       perfil: () => window.CFX_PERFIL.abrir() };
     if (F[s]) F[s]();
   }

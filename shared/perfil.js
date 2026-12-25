@@ -40,7 +40,7 @@
       if (a.role === 'owner' && global.CFX_MODULOS_TIENDA) {
         global.CFX_MODULOS_TIENDA.probar(mod, { rpc: K.rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) })
           .then((d) => { if (!d) C.toast('Esta función no está disponible por ahora'); });
-      } else C.hoja('<h2>🧩 ' + esc(que || 'Módulo') + '</h2><p>Esta función se activa cuando ' + K.t('tu_negocio') + ' suma el módulo. Pídele al dueño que lo active en Más → 🧩 Módulos.</p>');
+      } else C.hoja('<h2>🧩 ' + esc(que || 'Módulo') + '</h2><p>Esta función se activa cuando ' + K.t('tu_negocio') + ' suma el módulo. Pídele al dueño que lo active en Más → 🛒 Adquirir módulos.</p>');
       return;
     }
     // G53 👤: el cliente no paga nada; lo que falta depende de su barbería.
@@ -106,7 +106,7 @@
   }
 
   /* ---------- Mi plan: pagar con el link y subir el comprobante (lo aprueba CodeFix) ---------- */
-  async function plan(el) {
+  async function plan(el, combos) {  // combos (G229): abre 🛒 Adquirir módulos; Premium se compra como combo si el que lo trae está a la venta
     const a = await K.refrescar() || K.cuenta;
     const s = await K.ajustes(true);
     const grupo = K.grupoDe(a.role);
@@ -133,11 +133,11 @@
         (s.whatsapp_admin ? '<a class="btn wsp full" target="_blank" rel="noopener" href="' + C.wa(s.whatsapp_admin, 'Hola, quiero ' + nombre + ' para ' + (esDueno ? K.t('mi_negocio') + ' ' + ((a.barberia || {}).nombre || '') : 'mi cuenta (' + a.email + ')')) + '">💬 Escribir a CodeFix</a>' : '');
       const bp = extra.querySelector('[data-prueba]');
       if (bp) bp.onclick = (ev) => C.accion(ev.target, async () => { await K.rpc('probar_premium'); C.toast('🎁 ¡' + prueba + ' días de Premium activados!'); setTimeout(() => location.reload(), 900); });
-      global.CFX_PLAN.pintar(el, { rpc: K.rpc, plan: prem ? 'premium' : 'free', hasta: prem ? a.premium_until : null, nombre, alPagar: () => plan(el),
+      global.CFX_PLAN.pintar(el, { rpc: K.rpc, plan: prem ? 'premium' : 'free', hasta: prem ? a.premium_until : null, nombre, alPagar: () => plan(el, combos), combos: esDueno ? combos : null,
         dueno: a.role === 'owner' || a.role === 'client', noDueno: 'Pídele al dueño que active ' + nombre + '.',
         free: { nombre: fi.nombre || 'Free', descripcion: fi.descripcion, beneficios: freeBen },
         premium: { nombre, descripcion: info.descripcion || K.texto(esDueno ? 'premium_barberia_texto' : 'premium_cliente_texto'), beneficios: beneficios(esDueno ? 'owner' : 'client'), mensual: pr.mensual || 0, anual: pr.anual || 0 },
-        extra: extra.innerHTML ? extra : null, modulos: esDueno && !!global.CFX_MODULOS_TIENDA && { alCambiar: () => setTimeout(() => location.reload(), 1500) } });
+        extra: extra.innerHTML ? extra : null, modulos: esDueno && !combos && !!global.CFX_MODULOS_TIENDA && { alCambiar: () => setTimeout(() => location.reload(), 1500) } });
       return;
     }
     let html = '<div class="card ' + (prem ? 'oro-marco' : 'upsell') + '"><h2>' + (prem ? '⭐ Eres ' + esc(nombre) : '💎 Hazte ' + esc(nombre)) + '</h2>';
