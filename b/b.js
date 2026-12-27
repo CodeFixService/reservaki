@@ -16,7 +16,7 @@
   if (!K.listo) { $('cargando').textContent = 'Falta configurar el servidor.'; return; }
   if (!codigo) {
     mostrarApp('<div class="card centro" style="margin-top:14vh"><div style="font-size:48px">' + K.t('emoji') + '</div><h2 style="justify-content:center">Abre el link de ' + K.t('tu_negocio') + '</h2>' +
-      '<p class="muted">Pídele a ' + K.t('tu_negocio') + ' su link o escanea su código QR para reservar.</p><a class="btn gris" href="../">Ya tengo cuenta</a></div>');
+      '<p class="muted">Pídele a ' + K.t('tu_negocio') + ' su link o escanea su código QR para reservar.</p><a class="btn gris" href="../?entrar=1">Ya tengo cuenta</a></div>');
     return;
   }
 
