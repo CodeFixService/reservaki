@@ -4,10 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#b07d2b">
-<meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Reservaki, de CodeFix (Chile): reservas y agenda para barberías y spas. Ingresa con tu cuenta de Reservaki.">
+<meta name="description" content="Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.">
 <link rel="preconnect" href="https://gxlabxuttnxvzkucckef.supabase.co" crossorigin>
-<title>Reservaki · Reserva tu hora</title>
+<title>Reservaki · Agenda online gratis para barberías y spas</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/reserva.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png">
@@ -35,6 +34,20 @@
 <script defer fetchpriority="high" src="shared/carga.js"></script>
 <script defer fetchpriority="high" src="shared/humano.js"></script>
 <script defer fetchpriority="high" src="shared/tarde.js" data-falta="pagos vitrina respaldo modulos"></script>
+<!-- >>> CFX buscadores (no editar aquí: nucleo/portada.py con sincronizar.py) -->
+<link rel="canonical" href="https://reservaki.codefixservice.workers.dev/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CL">
+<meta property="og:site_name" content="Reservaki">
+<meta property="og:url" content="https://reservaki.codefixservice.workers.dev/">
+<meta property="og:title" content="Reservaki · Agenda online gratis para barberías y spas">
+<meta property="og:description" content="Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.">
+<meta property="og:image" content="https://reservaki.codefixservice.workers.dev/icons/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","name":"Reservaki","url":"https://reservaki.codefixservice.workers.dev/","description":"Tus clientes reservan solos desde un link y dejan un abono. Agenda, caja y equipo en tu celular. Parte gratis, sin tarjeta.","applicationCategory":"BusinessApplication","operatingSystem":"Android, iOS, Web","inLanguage":"es-CL","offers":{"@type":"Offer","price":"0","priceCurrency":"CLP"},"publisher":{"@type":"Organization","name":"CodeFix"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"¿Mis clientes tienen que instalar algo?","acceptedAnswer":{"@type":"Answer","text":"No. Abren tu link, eligen la hora y listo. Ni siquiera necesitan cuenta."}},{"@type":"Question","name":"¿A quién le llega el abono?","acceptedAnswer":{"@type":"Answer","text":"A ti, directo: por transferencia o con tu propio link de pago."}},{"@type":"Question","name":"¿Qué pasa si no pago Premium?","acceptedAnswer":{"@type":"Answer","text":"Sigues en Free para siempre. Tu agenda y tus clientes no se borran."}},{"@type":"Question","name":"¿Sirve si trabajo sin equipo?","acceptedAnswer":{"@type":"Answer","text":"Sí. Partes con tu propia agenda y sumas gente cuando la necesites."}}]}]}</script>
+<!-- <<< CFX buscadores -->
 </head>
 <body>
 <!-- >>> CFX portada (no editar aquí: nucleo/portada.py con sincronizar.py) -->
@@ -162,7 +175,7 @@
 <div class="pro"><h3>Premium</h3><div class="pre" data-cfxp="mes">$2.990/mes</div><small data-cfxp="ano">o $29.900 al año</small><small data-cfxp="ini"></small><ul><li>Más profesionales, clientes y servicios</li><li>Recordatorios para tus clientes</li><li>Estadísticas y reportes de caja</li><li>Comisiones por profesional</li><li>Sellos y fotos en tus servicios</li></ul></div></div></section>
 <section class="preg"><h2>Preguntas</h2><div><details><summary>¿Mis clientes tienen que instalar algo?</summary><p>No. Abren tu link, eligen la hora y listo. Ni siquiera necesitan cuenta.</p></details><details><summary>¿A quién le llega el abono?</summary><p>A ti, directo: por transferencia o con tu propio link de pago.</p></details><details><summary>¿Qué pasa si no pago Premium?</summary><p>Sigues en Free para siempre. Tu agenda y tus clientes no se borran.</p></details><details><summary>¿Sirve si trabajo sin equipo?</summary><p>Sí. Partes con tu propia agenda y sumas gente cuando la necesites.</p></details></div></section>
 <section class="fin"><h2>Tu próxima reserva puede llegar mientras duermes</h2><a class="cb" href="registro/" data-cfxp="crear">Crear mi agenda gratis</a></section>
-<p class="pf"><a href="legal.html">Términos y privacidad</a><br>© CodeFix, Chile</p>
+<p class="pf"><a href="legal.html">Términos y privacidad</a><br>Más apps de CodeFix: <a href="https://billetera.codefixservice.workers.dev/">Billetera</a> <a href="https://bicitaller.codefixservice.workers.dev/">BiciTaller</a> <a href="https://despegapyme.codefixservice.workers.dev/">Despega Pyme</a> <a href="https://estacionamiento.codefixservice.workers.dev/">Estaciona</a><br>© CodeFix, Chile</p>
 <div class="fijo"><a class="cb p" href="registro/" data-cfxp="crear">Crear mi agenda gratis</a></div>
 </div>
 <script data-cfxp>
@@ -299,7 +312,7 @@
       $('lgRegistro').parentNode.innerHTML = r ? orig.reg : '¿Tienes un negocio? <a href="registro/" id="lgRegistro">Crea su app gratis</a>';
     }
     if (r) Rubro.fijar(r); else C.aplicarIcono();
-    document.title = (deDominio ? deDominio.nombre : 'Reservaki') + ' · Reserva tu hora';
+    CFX_PORTADA.alEntrar(() => { document.title = (deDominio ? deDominio.nombre : 'Reservaki') + ' · Reserva tu hora'; });  // con la portada a la vista queda el título que lee Google
     if (r) $('lgRegistro').href = 'registro/?rubro=' + Rubro.rubro;
     if (!local) C.aplicarColor(r ? K.t('color') : '#0f766e');  // color de partida (el color propio de la tienda va después)
   };
