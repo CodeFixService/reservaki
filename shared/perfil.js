@@ -15,10 +15,9 @@
       return ['Hasta ' + L('barberos', true) + ' ' + K.t('barberos') + ' (Free: ' + L('barberos', false) + ') y ' + L('clientes', true) + ' clientes (Free: ' + L('clientes', false) + ')',
         'Servicios ' + ilim(L('servicios', true), 100) + ', con foto (Free: ' + L('servicios', false) + ')', 'Calendario "Todos" en columnas y vista Año',
         'Colores, portada y fotos de tu equipo', 'Ofertas ' + (L('ofertas', true) >= 50 ? 'ilimitadas' : 'hasta ' + L('ofertas', true)) + ' y ofertas VIP',
-        'Recordatorios automáticos a tus clientes', 'Tarjeta de sellos (ej. 10 ' + K.t('cortes') + ' = 1 gratis)', 'Caja con reportes, comisiones y la de todos tus ' + K.t('barberos'),
-        'Estadísticas por ' + K.t('barbero') + ', servicios y horas más pedidas', 'Horario y servicios propios por ' + K.t('barbero'), 'Lista de espera para tus clientes',
-        'Resumen del mes: cuánto ganaste, tu mejor día y lo que perdiste por los que no vinieron', 'Clientes que no vuelven, con WhatsApp y oferta en 1 toque',
-        'Recordatorio por WhatsApp en 1 toque (menos "no vino")', 'Regalo de cumpleaños automático a tus clientes', 'Marca CodeFix discreta'];
+        'Caja con reportes, comisiones y la de todos tus ' + K.t('barberos'),
+        'Estadísticas por ' + K.t('barbero') + ', servicios y horas más pedidas', 'Horario y servicios propios por ' + K.t('barbero'),
+        'Resumen del mes: cuánto ganaste, tu mejor día y lo que perdiste por los que no vinieron', 'Menos precio en cada módulo que sumes', 'Marca CodeFix discreta'];
     }
     const m = L('mensajes', true), mf = L('mensajes', false);
     return ['Reserva hasta ' + L('dias', true) + ' días adelante (Free: ' + L('dias', false) + ')', 'Hasta ' + L('activas', true) + ' horas activas a la vez (Free: ' + L('activas', false) + ')',
@@ -36,7 +35,8 @@
   function upsell(que, mod) {
     const a = K.cuenta || {};
     // G53: los módulos NUEVOS no vienen en Premium → directo a la demo ▶️ + Comprar (Premium paga -20 %).
-    if (mod && (K.NUEVOS || []).includes(mod)) {
+    // G233: si Josué dejó los planes sin módulos (solo_limites), recordatorios, sellos y campañas también se compran.
+    if (mod && ((K.NUEVOS || []).includes(mod) || (a.barberia && a.barberia.solo_limites))) {
       if (a.role === 'owner' && global.CFX_MODULOS_TIENDA) {
         global.CFX_MODULOS_TIENDA.probar(mod, { rpc: K.rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) })
           .then((d) => { if (!d) C.toast('Esta función no está disponible por ahora'); });

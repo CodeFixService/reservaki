@@ -325,7 +325,7 @@
   const barberiaTiene = (clave) => {
     const b = (cuenta && cuenta.barberia) || {};
     if (NUEVOS.includes(clave)) return !!(b.sueltos && b.sueltos[clave]);
-    return tiene('barberia', clave, !!b.premium) || !!(b.modulos && b.modulos[MODULO_DE[clave]]);
+    return tiene('barberia', clave, !!b.premium && !(b.solo_limites && MODULO_DE[clave])) || !!(b.modulos && b.modulos[MODULO_DE[clave]]);
   };
   // G53 👤: los clientes NO pagan. Todo cómodo gratis; lo que depende de un módulo, solo si SU barbería lo tiene.
   // (Quien ya pagó Premium de cliente lo conserva hasta que venza.)

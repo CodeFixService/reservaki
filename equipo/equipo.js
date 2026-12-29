@@ -894,7 +894,7 @@
       ...(window.CFX_RECURRENTE && dueno() ? [['recurrentes', '🔁', 'Compras recurrentes', 'Lo que tu cliente compra fijo: se avisa y se cobra solo']] : []),  // G162 (núcleo)
       ['invitar', '🤝', 'Invita ' + K.t('un_negocio'), K.regla('dias_referido') ? 'Gana ' + K.regla('dias_referido') + ' días de Premium' : 'Comparte la app'],
       ['plan', '💎', 'Mi plan', premium() ? '⭐ Premium' : 'Free · Hazte Premium'],
-      ...(bar().modulos ? [['modulos', '🛒', 'Adquirir módulos', 'Combos y módulos sueltos']] : []),
+      ...(bar().modulos ? [['modulos', '🛒', 'Adquirir módulos', 'Módulos para tu negocio']] : []),
       ['respaldo', '💾', 'Respaldo', 'Descarga todo en Excel'],
       ['verificar', '🪪', 'Verificar identidad', 'Tus clientes confían más'],
       ['perfil', '👤', 'Mi cuenta', 'Foto, clave, notificaciones'],
@@ -935,11 +935,11 @@
       '<div class="btns"><button id="bRespaldo">⬇️ Descargar</button></div><p class="cfx-nota-btn">Un archivo Excel con todo: clientes, horas, servicios y caja.</p></div>';
     $('bRespaldo').onclick = () => C.accion($('bRespaldo'), async () => CFX_RESPALDO.excel('respaldo-' + bar().nombre, await K.rpc('mi_respaldo')), '💾 Respaldo descargado');
   }
-  // G39/G53 🧩 Módulos sueltos (núcleo: modulos.js). Premium trae incluidos recordatorios, sellos y campañas; los nuevos con -20 %.
+  // G39/G53 🧩 Módulos sueltos (núcleo: modulos.js). G233: Premium paga -20 %; ningún módulo viene con el plan.
   function secModulos() {
     const z = seccion('🛒 Adquirir módulos');
-    z.innerHTML = '<p class="muted">' + (premium() ? 'Tu Premium ya trae algunos (✅).'
-      : 'Elige un combo o activa solo la función que necesitas.') + ' Toca ▶️ Ver demo para ver cómo funciona.</p><div id="modZona"></div>';
+    z.innerHTML = '<p class="muted">' + (premium() ? 'Con Premium pagas menos en cada módulo.'
+      : 'Activa solo la función que necesitas.') + ' Toca ▶️ Ver demo para ver cómo funciona.</p><div id="modZona"></div>';
     CFX_MODULOS_TIENDA.montar($('modZona'), { rpc: K.rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) }).cargar();
   }
   // 🧾 G37: comprobante de un corte de la caja (núcleo: comprobante.js). Logo de la barbería; sin RUT sale igual (G31).
